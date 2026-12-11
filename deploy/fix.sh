@@ -77,7 +77,7 @@ cat > /etc/cron.d/hirenurse-deploy <<CRON
 CRON
 
 echo "==> Checking"
-T=$(curl -s --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/" | grep -o '<title>[^<]*' | head -1)
+T=$(curl -s --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/" | grep -o '<title>[^<]*' | head -1 || true)
 echo "   https://$DOMAIN title: $T"
 case "$T" in *HireNurse*) echo "✅ hirenurse.pk now serves the HireNurse site with a valid certificate." ;;
   *) echo "!! Still not HireNurse. Send this output:"; nginx -T 2>/dev/null | grep -nE "server_name|listen|root |ssl_certificate " ;; esac
