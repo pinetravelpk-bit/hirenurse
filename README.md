@@ -7,7 +7,7 @@ Static Next.js site for **https://hirenurse.pk** — a nurse staffing platform f
 Open the Hostinger **Web console** for the VPS (logged in as root) and run:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/pinetravelpk-bit/hirenurse/main/deploy/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/pinetravelpk-bit/hirenurse/main/deploy/fix.sh | bash
 ```
 
 This installs nginx + Node.js, builds the site, publishes it to `/var/www/hirenurse.pk`, issues a free Let's Encrypt HTTPS certificate for `hirenurse.pk` and `www.hirenurse.pk` (www → apex 301), and adds a 5-minute auto-deploy: every push to `main` goes live automatically. Logs: `/var/log/hirenurse-deploy.log`. Manual redeploy: `bash /opt/hirenurse/deploy/update.sh --force`.
