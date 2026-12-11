@@ -23,7 +23,7 @@
 @media(min-width:901px) and (max-width:1050px){.nav-wrap{position:relative;z-index:5}.navlinks{display:none;position:absolute;left:0;right:0;top:100%;z-index:10;background:#f1fdff;padding:16px 22px;box-shadow:0 14px 20px #002f4c35;flex-direction:column;align-items:stretch}.navlinks.open{display:flex}.navlinks a{font-size:14px;padding:12px}.mobile-toggle{display:grid;order:3}.nav-actions{margin-left:auto}.nav{justify-content:space-between}.hero-grid{grid-template-columns:minmax(0,1fr) minmax(130px,.32fr) minmax(0,.95fr);gap:12px}.hero-facts .fact{padding:11px 8px}.hero-facts .fact .icon{width:23px;height:23px}}
 .fact>div{min-width:0}.fact strong{font-size:clamp(12px,1.05vw,16px);overflow-wrap:anywhere}.fact small{overflow-wrap:anywhere}
 
-/* v1.2 — clear hierarchy, accessible navigation, cinematic motion */
+/* v1.2, clear hierarchy, accessible navigation, cinematic motion */
 :root{--ink:#08243b;--teal:#006d75;--shadow:0 8px 22px #093f5418;--radius:16px;--ice:#fff}
 body{background:#fff;color:var(--ink)}
 html{scroll-padding-top:130px}
@@ -99,7 +99,7 @@ header{position:sticky;top:0;z-index:40;isolation:isolate}
 @media(max-width:350px){.nav{gap:5px}.nav-actions .search-btn,.mobile-toggle{width:32px;height:34px}.nurse-grid{grid-template-columns:1fr}.service-info h3{overflow-wrap:anywhere}.logo strong{font-size:19px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.light-runner{display:none}}
 
-/* v1.3 — photography, browseable profiles, and responsive detail pages */
+/* v1.3, photography, browseable profiles, and responsive detail pages */
 [hidden]{display:none!important}
 .hero-photo{background-size:cover,cover;background-position:center,center 35%;mask-image:linear-gradient(90deg,transparent 0%,#000 26%)}
 @media(min-width:901px){.hero-photo{width:52%;background-position:center,center 32%;background-size:cover,cover}}
@@ -112,7 +112,7 @@ header{position:sticky;top:0;z-index:40;isolation:isolate}
 @media(max-width:720px){.profile-layout{grid-template-columns:1fr}.profile-aside{position:static;display:grid;grid-template-columns:minmax(115px,40%) minmax(0,1fr)}.profile-image{aspect-ratio:auto;min-height:100%}.profile-image img{height:100%;object-fit:cover;object-position:center}.profile-aside-body{padding:16px;gap:10px}.profile-aside-body h2{font-size:22px}.profile-panel{padding:20px}.profile-tab{font-size:12px;padding:9px 11px}.directory-head{align-items:flex-start;flex-direction:column;gap:12px}.directory-filters{padding:15px;gap:12px}.nurse-card-body{padding:12px}.nurse-card-body h3{font-size:16px}.nurse-card-body p{font-size:11px}.nurse-tags span{font-size:10px}.profile-aside-body .btn{font-size:12px;white-space:normal;text-align:center}.profile-aside-body .profile-status{font-size:10px}.profile-aside-body .profile-fineprint{font-size:11px}.profile-metric strong{font-size:14px}}
 @media(max-width:380px){.profile-aside{grid-template-columns:1fr}.profile-image{aspect-ratio:1}.directory-grid,.profile-related .nurse-grid{grid-template-columns:1fr}.directory-filters{grid-template-columns:1fr}.credential-list article{flex-wrap:wrap}.profile-metric{padding:12px}}
 
-/* v1.4 — explicit, independent light/dark surface palettes, HD-ready photo sizing. */
+/* v1.4, explicit, independent light/dark surface palettes, HD-ready photo sizing. */
 :root{color-scheme:only light;--ink:#102a40;--teal:#006c73;--copy:#29475c;--muted:#405e70;--dark-copy:#e4f4fa}
 html,body{background:#fff;color:var(--ink);color-scheme:only light;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #site{color:var(--ink);background:#fff}
@@ -173,7 +173,7 @@ footer{background:#05263d;color:#e6f5fc}.footer-grid p,.footer-grid a:not(.logo)
 @media(max-width:540px){.service-info{padding:21px 10px 14px}.service-info h3,.post-card h3{font-size:15px}.service-info p,.post-card p{font-size:13px}.nurse-card-body p{font-size:12px}.profile-panel p{font-size:15px}.inner-grid.post-grid{grid-template-columns:1fr}.service-photo,.post-photo{aspect-ratio:1.35}}
 @media(max-width:350px){.service-info h3{font-size:14px}.service-info p{font-size:12px}.inner-grid.service-grid{grid-template-columns:1fr}}
 
-/* ── v2.0 SEO / AEO content blocks ─────────────────────────────── */
+/* -- v2.0 SEO / AEO content blocks ------------------------------- */
 .crumbs ol{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0;font-size:14px;color:#cfeff5}
 .crumbs li+li::before{content:"/";margin-right:6px;color:#7fd8e2}
 .crumbs a{color:#a5fff6;text-decoration:none}.crumbs a:hover{text-decoration:underline}
