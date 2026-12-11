@@ -14,3 +14,9 @@
   if(f.dataset.email){location.href='mailto:'+f.dataset.email+'?subject='+encodeURIComponent(kindLabel+' | HireNurse.pk')+'&body='+encodeURIComponent(text);msg.textContent='Opening your email app with your enquiry…';f.reset();return;}
   msg.textContent='Thank you. Online requests are being set up. Please check back shortly.';f.reset();});
 })();
+
+/* chapter rail: active chapter + reading progress */
+(()=>{const j=document.querySelector('[data-journal]');if(!j)return;const head=document.querySelector('header');const setH=()=>{if(head)document.documentElement.style.setProperty('--header-h',head.offsetHeight+'px')};setH();addEventListener('resize',setH);
+const rail=j.querySelector('.chapter-rail ol'),bar=j.querySelector('.rail-progress span'),links=[...j.querySelectorAll('.chapter-rail a')],secs=links.map(a=>document.getElementById(a.hash.slice(1)));let cur=-1,tick=false;
+const update=()=>{tick=false;const r=j.getBoundingClientRect(),vh=innerHeight;bar.style.width=Math.min(100,Math.max(0,(vh*.35-r.top)/(r.height-vh*.3)*100))+'%';let k=0;secs.forEach((s,i)=>{if(s&&s.getBoundingClientRect().top<vh*.4)k=i});if(k!==cur){cur=k;links.forEach((a,i)=>a.classList.toggle('on',i===k));const a=links[k];rail.scrollTo({left:a.offsetLeft-rail.clientWidth/2+a.offsetWidth/2,behavior:'smooth'})}};
+document.addEventListener('scroll',()=>{if(!tick){tick=true;requestAnimationFrame(update)}},{capture:true,passive:true});update()})();
