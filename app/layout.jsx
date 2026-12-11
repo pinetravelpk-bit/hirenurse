@@ -16,10 +16,11 @@ export const metadata = {
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 } },
   icons: { icon: [{ url: '/favicon.ico', sizes: 'any' }, { url: '/icon.svg', type: 'image/svg+xml' }], apple: '/apple-touch-icon.png' },
   manifest: '/manifest.webmanifest',
+  appleWebApp: { capable: true, title: 'HireNurse', statusBarStyle: 'default' },
   verification: { google: verification.google, other: { ...(verification.bing ? { 'msvalidate.01': verification.bing } : {}), ...(verification.yandex ? { 'yandex-verification': verification.yandex } : {}) } },
   other: { 'geo.region': 'PK', 'geo.placename': 'Pakistan', 'content-language': site.language },
 };
-export const viewport = { colorScheme: 'only light', themeColor: '#073e59', width: 'device-width', initialScale: 1 };
+export const viewport = { colorScheme: 'only light', themeColor: '#073e59', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 
 export default function RootLayout({ children }) {
   return (
