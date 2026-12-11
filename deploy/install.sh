@@ -19,8 +19,6 @@ if need_node; then apt-get install -y nodejs npm || true; fi
 if need_node; then curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt-get install -y nodejs; fi
 node -v; npm -v
 
-# Free port 80/443 if a default Apache template is running
-if systemctl is-active --quiet apache2 2>/dev/null; then echo "==> Stopping Apache (nginx will serve the site)"; systemctl disable --now apache2; fi
 
 echo "==> Fetching site source"
 if [ -d "$APP_DIR/.git" ]; then git -C "$APP_DIR" fetch --depth 1 origin "$BRANCH" && git -C "$APP_DIR" reset --hard "origin/$BRANCH"
@@ -32,8 +30,9 @@ bash "$APP_DIR/deploy/update.sh" --force
 echo "==> Configuring nginx"
 cp "$APP_DIR/deploy/nginx.conf" "/etc/nginx/sites-available/${DOMAIN}"
 ln -sf "/etc/nginx/sites-available/${DOMAIN}" "/etc/nginx/sites-enabled/${DOMAIN}"
-rm -f /etc/nginx/sites-enabled/default
-nginx -t && systemctl enable --now nginx && systemctl reload nginx
+# Other sites already on this server are left untouched; this config only answers for hirenurse.pk / www.hirenurse.pk.
+if ! nginx -t; then echo "!! nginx config test failed — removing hirenurse.pk config so existing sites keep working"; rm -f "/etc/nginx/sites-enabled/${DOMAIN}"; exit 1; fi
+systemctl enable nginx; systemctl reload nginx || systemctl start nginx
 
 if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then ufw allow OpenSSH; ufw allow 'Nginx Full'; fi
 
