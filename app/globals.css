@@ -578,3 +578,48 @@ footer .footer-grid a{display:block}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @media(max-width:360px){.quick-grid{gap:10px 4px}.q-tile span{width:52px;height:52px}.q-tile{font-size:11px}}
 .app-standalone .tabbar{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+
+/* ---------- v7: CEO profile ---------- */
+.ceo-hero{padding-bottom:30px}
+.ceo-head{display:flex;align-items:center;gap:28px;margin:18px 0 24px}
+.ceo-avatar{width:150px;height:150px;flex:0 0 150px;border-radius:50%;display:grid;place-items:center;font-size:52px;font-weight:800;letter-spacing:-.02em;color:#fff;background:radial-gradient(circle at 30% 25%,#2bd8d2,#00737c 55%,#053a55);box-shadow:0 0 0 6px #ffffff22,0 18px 40px #00172a66}
+.ceo-photo{width:150px;height:150px;flex:0 0 150px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 6px #ffffff22,0 18px 40px #00172a66}
+.ceo-avatar.small,.ceo-photo.small{width:86px;height:86px;flex-basis:86px;font-size:30px}
+.ceo-id h1{font-size:44px;margin:4px 0 8px;color:#fff}
+.ceo-id .eyebrow{color:#7ff5ef!important}
+.ceo-role{color:#d3f1f6;font-size:16px;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.ceo-role .icon{width:16px;height:16px}
+.ceo-aka{color:#b8e3ec;font-size:14px;margin-top:4px}.ceo-aka strong{color:#fff}
+.ceo-social{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btn.li-btn{background:#0a66c2;border:1px solid #0a66c2;color:#fff}
+.btn.ig-btn{background:linear-gradient(110deg,#f58529,#dd2a7b 50%,#8134af);border:0;color:#fff}
+.ceo-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.ceo-stats div{background:#ffffff12;border:1px solid #ffffff26;border-radius:16px;padding:14px 16px}
+.ceo-stats strong{display:block;font-size:28px;color:#7ff5ef;line-height:1.1}
+.ceo-stats span{font-size:13px;color:#cfeef4}
+.ceo-wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:40px;align-items:start}
+.ceo-intro{font-size:17px;line-height:1.7;margin:20px 0 8px;color:#29475c}
+.ceo-section{margin:38px 0;scroll-margin-top:110px}
+.ceo-section h2{font-size:27px;margin-bottom:14px;padding-bottom:10px;border-bottom:2px solid #d3ecef}
+.ceo-section p{line-height:1.75;margin:0 0 14px;color:#29475c}
+.ceo-section a{color:#006a73;font-weight:700}
+.ceo-timeline{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid #b9e2e7}
+.ceo-timeline li{position:relative;display:grid;grid-template-columns:130px 1fr;gap:12px;padding:10px 0 14px}
+.ceo-timeline li:before{content:'';position:absolute;left:-25px;top:15px;width:12px;height:12px;border-radius:50%;background:#00838c;box-shadow:0 0 0 4px #e3f6f6}
+.ceo-timeline .tl-year{font-size:13px;font-weight:800;color:#00727b;padding-top:2px}
+.ceo-timeline strong{display:block;color:#0c2c42}.ceo-timeline div span{font-size:14px;color:#4b6677}
+.ceo-ventures{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.ceo-ventures .x-card .x-price{margin:2px 0}
+.ceo-aside{position:sticky;top:110px}
+.ceo-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:24px 20px;border-radius:22px;background:#fff;border:1px solid #d4eaef}
+.ceo-card>strong{font-size:20px;color:#0c2c42;margin-top:6px}.ceo-card>span{font-size:13.5px;color:#4b6677}
+.ceo-card .ceo-social{justify-content:center}
+.ceo-card nav{display:grid;width:100%;margin:16px 0 14px;text-align:left;border-top:1px solid #e1eef1;padding-top:10px}
+.ceo-card nav a{font-size:14px;font-weight:600;color:#284b60;padding:7px 4px;border-radius:8px}.ceo-card nav a:hover{background:#eef9f9;color:#006a73}
+.ceo-card .btn{width:100%;justify-content:center}
+.leader-band{margin:40px 0}
+.leader-inner{display:flex;gap:24px;align-items:center;padding:28px;border-radius:24px;background:linear-gradient(120deg,#eefbfb,#e0f3f7);border:1px solid #cde8ed}
+.leader-inner h2{font-size:26px;margin:4px 0 8px}.leader-inner h2 small{font-size:16px;color:#4b6677;font-weight:600}
+.leader-inner p{color:#3e5a6c;margin-bottom:12px}
+@media(max-width:1000px){.ceo-wrap{grid-template-columns:1fr}.ceo-aside{display:none}.ceo-stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){.ceo-head{flex-direction:column;align-items:flex-start;gap:16px;margin:12px 0 18px}.ceo-avatar,.ceo-photo{width:104px;height:104px;flex-basis:104px;font-size:36px}.ceo-id h1{font-size:30px!important}.ceo-stats strong{font-size:22px}.ceo-section h2{font-size:22px}.ceo-timeline li{grid-template-columns:1fr;gap:2px}.ceo-ventures{grid-template-columns:1fr!important}.leader-inner{flex-direction:column;align-items:flex-start;padding:20px}.ceo-social .btn{flex:1;justify-content:center}}
