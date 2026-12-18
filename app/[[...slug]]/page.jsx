@@ -12,7 +12,7 @@ export async function generateMetadata({ params }) {
   const m = meta(slug);
   const geo = m.geo ? cityDetails[m.geo] : null;
   return {
-    title: slug.length ? m.title : { absolute: 'HireNurse.pk | Hire Qualified Nurses in Pakistan' },
+    title: slug.length ? m.title : { absolute: m.title },
     description: m.description,
     keywords: m.keywords,
     alternates: { canonical: m.canonical, languages: { 'en-PK': m.canonical, 'x-default': m.canonical } },
