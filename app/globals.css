@@ -623,3 +623,16 @@ footer .footer-grid a{display:block}
 .leader-inner p{color:#3e5a6c;margin-bottom:12px}
 @media(max-width:1000px){.ceo-wrap{grid-template-columns:1fr}.ceo-aside{display:none}.ceo-stats{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:900px){.ceo-head{flex-direction:column;align-items:flex-start;gap:16px;margin:12px 0 18px}.ceo-avatar,.ceo-photo{width:104px;height:104px;flex-basis:104px;font-size:36px}.ceo-id h1{font-size:30px!important}.ceo-stats strong{font-size:22px}.ceo-section h2{font-size:22px}.ceo-timeline li{grid-template-columns:1fr;gap:2px}.ceo-ventures{grid-template-columns:1fr!important}.leader-inner{flex-direction:column;align-items:flex-start;padding:20px}.ceo-social .btn{flex:1;justify-content:center}}
+
+/* v8: admin-managed content */
+.hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;opacity:0}
+.notice-bar{background:var(--navy);color:#fff;font-size:.9rem;text-align:center;padding:8px 0}
+.notice-bar a,.notice-bar span{color:#fff;font-weight:600;text-decoration:none}
+.notice-bar a:hover{text-decoration:underline}
+.admin-extra .admin-md{max-width:860px}
+.admin-md h2{margin:1.4em 0 .5em}.admin-md p,.admin-md li{line-height:1.7}
+.job-openings h2{margin:.2em 0 1em}
+.openings{display:grid;gap:14px}
+.opening{display:flex;gap:18px;align-items:center;justify-content:space-between;padding:20px 22px;border-radius:18px}
+.opening h3{margin:0 0 4px}.opening p{margin:.3em 0}.opening-meta{color:#5b6b7a;font-size:.92rem}
+@media(max-width:700px){.opening{flex-direction:column;align-items:flex-start}}

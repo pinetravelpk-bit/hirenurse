@@ -65,6 +65,7 @@ certbot certonly --webroot -w "$WEB_ROOT" -d "$DOMAIN" -d "www.$DOMAIN" --cert-n
 
 echo "==> Step 2: HTTPS config"
 write_conf 1
+bash "$APP_DIR/deploy/admin-setup.sh" >/dev/null 2>&1 || true
 nginx -t && systemctl reload nginx
 cat > /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh <<'H'
 #!/bin/sh

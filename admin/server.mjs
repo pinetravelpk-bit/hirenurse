@@ -1,0 +1,400 @@
+// HireNurse.pk admin panel server. Plain Node, no packages.
+// Runs on the VPS behind nginx (127.0.0.1:3101), serves /admin, /api and /media.
+// Data lives in HN_DATA (default /var/lib/hirenurse), outside the git checkout.
+import http from 'node:http';
+import fs from 'node:fs';
+import fsp from 'node:fs/promises';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { execFile, spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const APP = path.resolve(HERE, '..');
+const DATA = process.env.HN_DATA || '/var/lib/hirenurse';
+const PORT = +(process.env.HN_PORT || 3101);
+const HOST = process.env.HN_HOST || '127.0.0.1';
+const SECURE = process.env.HN_INSECURE_COOKIE ? '' : '; Secure';
+const MEDIA = path.join(DATA, 'uploads');
+fs.mkdirSync(MEDIA, { recursive: true });
+
+// ---------- storage ----------
+const file = (n) => path.join(DATA, n);
+const readJson = (n, fb) => { try { return JSON.parse(fs.readFileSync(file(n), 'utf8')); } catch { return fb; } };
+const writeJson = (n, v) => { const t = file(n) + '.tmp'; fs.writeFileSync(t, JSON.stringify(v, null, 2), { mode: 0o640 }); fs.renameSync(t, file(n)); };
+
+let users = readJson('users.json', []);
+let sessions = readJson('sessions.json', {});
+let leads = readJson('leads.json', []);
+let hits = readJson('hits.json', {});
+let activity = readJson('activity.json', []);
+let metaState = readJson('meta.json', { dirtyAt: 0, publishedAt: 0 });
+let hitsDirty = false;
+setInterval(() => { if (hitsDirty) { writeJson('hits.json', hits); hitsDirty = false; } }, 20000).unref();
+
+const log = (user, action) => { activity.unshift({ at: Date.now(), user, action }); activity = activity.slice(0, 300); writeJson('activity.json', activity); };
+const markDirty = (user, action) => { metaState.dirtyAt = Date.now(); writeJson('meta.json', metaState); log(user, action); };
+
+// ---------- defaults (code values, no overrides) ----------
+let defaults = null; let defaultsAt = 0;
+function loadDefaults() {
+  return new Promise((res) => {
+    execFile(process.execPath, [path.join(HERE, 'dump.mjs')], { cwd: APP, maxBuffer: 64 << 20, env: { ...process.env, HN_NO_OVERRIDES: '1' } }, (err, out) => {
+      if (!err) { try { defaults = JSON.parse(out); defaultsAt = Date.now(); } catch {} }
+      res(defaults);
+    });
+  });
+}
+const getDefaults = async () => (defaults && Date.now() - defaultsAt < 10 * 60e3 ? defaults : (await loadDefaults()) || defaults || { site: {}, pricing: {}, ceo: {}, pages: [] });
+
+// ---------- auth ----------
+const hashPw = (pw, salt = crypto.randomBytes(16).toString('hex')) => ({ salt, hash: crypto.scryptSync(pw, salt, 64).toString('hex') });
+const checkPw = (u, pw) => { const h = crypto.scryptSync(pw, u.salt, 64); return crypto.timingSafeEqual(h, Buffer.from(u.hash, 'hex')); };
+const setupCode = () => { try { return fs.readFileSync(file('SETUP-CODE.txt'), 'utf8').trim(); } catch { return ''; } };
+const cookies = (req) => Object.fromEntries((req.headers.cookie || '').split(';').map((c) => c.trim().split('=')).filter((x) => x[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
+function sessionUser(req) {
+  const sid = cookies(req).hn_admin;
+  const s = sid && sessions[sid];
+  if (!s || s.exp < Date.now()) return null;
+  return users.find((u) => u.username === s.user) || null;
+}
+const newSession = (user) => {
+  const sid = crypto.randomBytes(32).toString('hex');
+  for (const [k, v] of Object.entries(sessions)) if (v.exp < Date.now()) delete sessions[k];
+  sessions[sid] = { user, exp: Date.now() + 7 * 864e5 };
+  writeJson('sessions.json', sessions);
+  return `hn_admin=${sid}; HttpOnly${SECURE}; SameSite=Strict; Path=/; Max-Age=${7 * 86400}`;
+};
+
+// ---------- rate limits ----------
+const buckets = new Map();
+function limited(key, max, windowMs) {
+  const now = Date.now();
+  const b = (buckets.get(key) || []).filter((t) => now - t < windowMs);
+  if (b.length >= max) { buckets.set(key, b); return true; }
+  b.push(now); buckets.set(key, b); return false;
+}
+setInterval(() => { const now = Date.now(); for (const [k, v] of buckets) if (!v.some((t) => now - t < 36e5)) buckets.delete(k); }, 6e5).unref();
+
+// ---------- helpers ----------
+const ipOf = (req) => String(req.headers['x-real-ip'] || req.socket.remoteAddress || '');
+const send = (res, code, body, headers = {}) => {
+  const isBuf = Buffer.isBuffer(body);
+  const data = isBuf || typeof body === 'string' ? body : JSON.stringify(body);
+  res.writeHead(code, { 'Content-Type': isBuf || typeof body === 'string' ? 'text/plain; charset=utf-8' : 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers });
+  res.end(data);
+};
+function readBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    const chunks = []; let n = 0;
+    req.on('data', (c) => { n += c.length; if (n > limit) { reject(Object.assign(new Error('Too large'), { code: 413 })); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+const readJsonBody = async (req, limit = 256 << 10) => { const b = await readBody(req, limit); try { return JSON.parse(b.toString('utf8') || '{}'); } catch { throw Object.assign(new Error('Bad JSON'), { code: 400 }); } };
+const str = (v, max = 500) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, max);
+const plain = (v, max) => str(v, max).replace(/[<>"`]/g, '');
+const num = (v) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= 0 && n < 1e9 ? n : null; };
+const day = (t = Date.now()) => new Date(t + 5 * 36e5).toISOString().slice(0, 10); // Pakistan time
+const device = (ua = '') => (/bot|crawl|spider|slurp|preview|headless|lighthouse/i.test(ua) ? 'bot' : /iPad|Tablet/i.test(ua) ? 'tablet' : /Mobi|Android|iPhone/i.test(ua) ? 'mobile' : 'desktop');
+const isUrl = (u) => !u || /^https?:\/\/[^\s<>"]+$/i.test(u);
+
+// ---------- public: leads ----------
+const KINDS = ['hire', 'register', 'contact', 'equipment', 'visit', 'employer', 'cv', 'overseas', 'replacement', 'interview'];
+async function apiLead(req, res) {
+  if (limited('lead:' + ipOf(req), 8, 10 * 60e3)) return send(res, 429, { error: 'Too many requests. Please try again later.' });
+  const b = await readJsonBody(req, 32 << 10);
+  if (b.website) return send(res, 200, { ok: true }); // honeypot
+  const kind = KINDS.includes(b.kind) ? b.kind : 'contact';
+  const fields = {};
+  for (const [k, v] of Object.entries(b.fields || {}).slice(0, 30)) { const key = str(k, 40).replace(/[^\w-]/g, ''); const val = str(v, 2000); if (key && val) fields[key] = val; }
+  if (!fields.name && !fields.phone && !fields.email) return send(res, 400, { error: 'Please add your name and phone number.' });
+  const lead = { id: crypto.randomBytes(6).toString('hex'), at: Date.now(), kind, status: 'new', fields, page: str(b.page, 300), device: device(req.headers['user-agent']), note: '' };
+  leads.unshift(lead); leads = leads.slice(0, 20000);
+  writeJson('leads.json', leads);
+  send(res, 200, { ok: true, id: lead.id });
+}
+
+// ---------- public: privacy-friendly page view counter (no cookies, no IP stored) ----------
+let salt = crypto.randomBytes(16).toString('hex'); let saltDay = day(); const uniq = new Set();
+async function apiHit(req, res) {
+  send(res, 204, '');
+  const ua = req.headers['user-agent'] || ''; const dev = device(ua);
+  if (dev === 'bot' || limited('hit:' + ipOf(req), 120, 60e3)) return;
+  let b = {}; try { b = await readJsonBody(req, 2048); } catch { return; }
+  const p = str(b.p, 200).split('?')[0];
+  if (!p.startsWith('/') || p.startsWith('/admin')) return;
+  const d = day();
+  if (d !== saltDay) { saltDay = d; salt = crypto.randomBytes(16).toString('hex'); uniq.clear(); }
+  const H = (hits[d] ||= { views: 0, visitors: 0, paths: {}, refs: {}, devices: {} });
+  H.views++;
+  const v = crypto.createHash('sha256').update(salt + ipOf(req) + ua).digest('hex').slice(0, 16);
+  if (!uniq.has(v)) { uniq.add(v); H.visitors++; }
+  if (H.paths[p] || Object.keys(H.paths).length < 400) H.paths[p] = (H.paths[p] || 0) + 1;
+  let ref = 'Direct'; try { const r = new URL(str(b.r, 300)); if (!/hirenurse\.pk$/.test(r.hostname)) ref = r.hostname.replace(/^www\./, ''); else ref = ''; } catch {}
+  if (ref && (H.refs[ref] || Object.keys(H.refs).length < 100)) H.refs[ref] = (H.refs[ref] || 0) + 1;
+  H.devices[dev] = (H.devices[dev] || 0) + 1;
+  const keys = Object.keys(hits).sort(); while (keys.length > 400) delete hits[keys.shift()];
+  hitsDirty = true;
+}
+
+// ---------- media ----------
+const TYPES = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', pdf: 'application/pdf' };
+const sniff = (b) => (b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP' ? 'webp' : b[0] === 0x89 && b.slice(1, 4).toString() === 'PNG' ? 'png' : b[0] === 0xff && b[1] === 0xd8 ? 'jpg' : b.slice(0, 4).toString() === '%PDF' ? 'pdf' : null);
+async function serveMedia(req, res, name) {
+  if (!/^[\w-]+\.(webp|png|jpg|pdf)$/.test(name)) return send(res, 404, 'Not found');
+  try { const b = await fsp.readFile(path.join(MEDIA, name)); send(res, 200, b, { 'Content-Type': TYPES[name.split('.').pop()], 'Cache-Control': 'public, max-age=2592000' }); } catch { send(res, 404, 'Not found'); }
+}
+
+// ---------- publish ----------
+const publishStatus = () => readJson('publish-status.json', { state: 'idle' });
+const lastOk = () => { try { return +fs.readFileSync(file('publish-lastok'), 'utf8').trim() * 1000 || 0; } catch { return 0; } };
+const isDirty = () => metaState.dirtyAt > lastOk();
+function requestPublish(user) {
+  if (fs.existsSync(file('publish.request')) || publishStatus().state === 'running') return false;
+  fs.writeFileSync(file('publish.request'), JSON.stringify({ at: Date.now(), user }));
+  log(user, 'Requested publish');
+  if (process.env.HN_PUBLISH_CMD) { // local testing without systemd
+    const c = spawn('bash', ['-c', process.env.HN_PUBLISH_CMD], { cwd: APP, detached: true, stdio: 'ignore', env: { ...process.env, HN_DATA: DATA } }); c.unref();
+  }
+  return true;
+}
+
+// ---------- overview ----------
+function overview(user) {
+  const now = Date.now(), dayMs = 864e5;
+  const days = [...Array(30)].map((_, i) => day(now - (29 - i) * dayMs));
+  const leadDays = Object.fromEntries(days.map((d) => [d, 0]));
+  const byKind = {}, byCity = {}, byStatus = {};
+  for (const l of leads) {
+    const d = day(l.at); if (d in leadDays) leadDays[d]++;
+    if (now - l.at < 30 * dayMs) { byKind[l.kind] = (byKind[l.kind] || 0) + 1; const c = l.fields.city || 'Not given'; byCity[c] = (byCity[c] || 0) + 1; }
+    byStatus[l.status] = (byStatus[l.status] || 0) + 1;
+  }
+  const paths = {}, refs = {}, devices = {};
+  let views30 = 0, visitors30 = 0;
+  for (const d of days) { const H = hits[d]; if (!H) continue; views30 += H.views; visitors30 += H.visitors; for (const [k, v] of Object.entries(H.paths)) paths[k] = (paths[k] || 0) + v; for (const [k, v] of Object.entries(H.refs)) refs[k] = (refs[k] || 0) + v; for (const [k, v] of Object.entries(H.devices)) devices[k] = (devices[k] || 0) + v; }
+  const top = (o, n = 8) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n);
+  const st = readJson('settings.json', {}); const ceo = readJson('ceo.json', {});
+  const today = day(now);
+  return {
+    user: user.username,
+    kpi: {
+      newLeads: leads.filter((l) => l.status === 'new').length,
+      leadsToday: leadDays[today] || 0,
+      leads7: leads.filter((l) => now - l.at < 7 * dayMs).length,
+      leads30: leads.filter((l) => now - l.at < 30 * dayMs).length,
+      totalLeads: leads.length,
+      viewsToday: hits[today]?.views || 0, visitorsToday: hits[today]?.visitors || 0,
+      views30, visitors30,
+      won: byStatus.won || 0,
+    },
+    series: days.map((d) => ({ d, leads: leadDays[d], views: hits[d]?.views || 0, visitors: hits[d]?.visitors || 0 })),
+    byKind: top(byKind, 12), byCity: top(byCity, 8), byStatus, topPages: top(paths, 10), refs: top(refs, 8), devices: top(devices, 4),
+    recent: leads.slice(0, 6),
+    checklist: [
+      ['Phone number', !!st.phone], ['WhatsApp number', !!st.whatsapp], ['Email address', !!st.email], ['Office address', !!st.address?.street],
+      ['Opening hours', !!st.openingHours?.length], ['Social profiles', !!st.sameAs?.length], ['Google Search Console code', !!st.verification?.google], ['Founder photo', !!ceo.photo],
+    ],
+    publish: { ...publishStatus(), dirty: isDirty() },
+    activity: activity.slice(0, 8),
+  };
+}
+
+// ---------- admin API ----------
+const roleOk = (u, need) => need !== 'owner' || u.role === 'owner';
+const clean = {
+  settings(b) {
+    const a = b.address || {};
+    return {
+      phone: str(b.phone, 40).replace(/[^\d+ ()-]/g, ''), whatsapp: str(b.whatsapp, 20).replace(/\D/g, ''), email: /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(str(b.email, 120)) ? str(b.email, 120) : '',
+      address: { street: plain(a.street, 200), locality: plain(a.locality, 80), region: plain(a.region, 80), postalCode: plain(a.postalCode, 20), country: 'PK' },
+      geo: b.geo && Number.isFinite(+b.geo.lat) && Number.isFinite(+b.geo.lng) && b.geo.lat !== '' ? { lat: +b.geo.lat, lng: +b.geo.lng } : null,
+      openingHours: (Array.isArray(b.openingHours) ? b.openingHours : []).map((x) => plain(x, 40)).filter(Boolean).slice(0, 7),
+      sameAs: (Array.isArray(b.sameAs) ? b.sameAs : []).map((x) => str(x, 300)).filter((x) => x && isUrl(x)).slice(0, 12),
+      verification: { google: plain(b.verification?.google, 120), bing: plain(b.verification?.bing, 120), yandex: plain(b.verification?.yandex, 120) },
+      foundingDate: /^\d{4}(-\d{2}(-\d{2})?)?$/.test(str(b.foundingDate, 10)) ? str(b.foundingDate, 10) : '',
+      notice: { enabled: !!b.notice?.enabled, text: str(b.notice?.text, 200), link: str(b.notice?.link, 300) },
+    };
+  },
+  range(r) { if (!r) return undefined; const low = num(r.low), high = num(r.high); const o = {}; if (low !== null) o.low = low; if (high !== null) o.high = high; if (r.unit) o.unit = plain(r.unit, 120); return Object.keys(o).length ? o : undefined; },
+  pricing(b) {
+    const map = (src) => Object.fromEntries(Object.entries(src || {}).map(([k, v]) => [str(k, 60), clean.range(v)]).filter((x) => x[1]));
+    return {
+      care: map(b.care), visit: map(b.visit),
+      equipment: Object.fromEntries(Object.entries(b.equipment || {}).map(([k, v]) => [str(k, 60), { ...(clean.range(v?.rent) ? { rent: clean.range(v.rent) } : {}), ...(clean.range(v?.buy) ? { buy: clean.range(v.buy) } : {}) }])),
+      plans: (Array.isArray(b.plans) ? b.plans : []).slice(0, 3).map((p) => ({ price: clean.range(p?.price), features: (Array.isArray(p?.features) ? p.features : []).map((x) => plain(x, 160)).filter(Boolean).slice(0, 10) })),
+      calc: Object.fromEntries(Object.entries(b.calc || {}).map(([k, v]) => [str(k, 30), num(v)]).filter((x) => x[1])),
+    };
+  },
+  page(b) {
+    return { title: plain(b.title, 120), description: plain(b.description, 320), h1: str(b.h1, 160), keywords: (Array.isArray(b.keywords) ? b.keywords : []).map((x) => plain(x, 80)).filter(Boolean).slice(0, 15), noindex: !!b.noindex, extra: str(b.extra, 20000) };
+  },
+  ceo(b) {
+    const o = {}; for (const k of ['name', 'short', 'role', 'location', 'answer', 'intro']) o[k] = plain(b[k], k === 'answer' || k === 'intro' ? 1500 : 160);
+    for (const k of ['linkedin', 'instagram', 'website']) o[k] = isUrl(str(b[k], 300)) ? str(b[k], 300) : '';
+    o.photo = /^\/media\/[\w-]+\.(webp|png|jpg)$/.test(b.photo || '') ? b.photo : '';
+    return o;
+  },
+  jobs(list) {
+    return (Array.isArray(list) ? list : []).slice(0, 100).map((j) => ({ id: str(j.id, 20) || crypto.randomBytes(4).toString('hex'), title: str(j.title, 140), city: str(j.city, 80), type: ['Full time', 'Part time', 'Contract', 'Temporary'].includes(j.type) ? j.type : 'Full time', salary: str(j.salary, 80), description: str(j.description, 1500), posted: /^\d{4}-\d{2}-\d{2}$/.test(j.posted || '') ? j.posted : day(), validThrough: /^\d{4}-\d{2}-\d{2}$/.test(j.validThrough || '') ? j.validThrough : '', active: j.active !== false })).filter((j) => j.title);
+  },
+};
+const csvCell = (v) => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+
+async function admin(req, res, url) {
+  const route = url.pathname.slice('/api/admin'.length) || '/';
+  const M = req.method;
+  if (M !== 'GET' && M !== 'HEAD' && req.headers['x-hn'] !== '1') return send(res, 403, { error: 'Missing header' });
+
+  if (route === '/state') { const u = sessionUser(req); return send(res, 200, { setup: users.length === 0, user: u ? { username: u.username, role: u.role } : null }); }
+  if (route === '/setup' && M === 'POST') {
+    if (users.length) return send(res, 400, { error: 'Already set up' });
+    if (limited('setup:' + ipOf(req), 5, 15 * 60e3)) return send(res, 429, { error: 'Too many tries. Wait 15 minutes.' });
+    const b = await readJsonBody(req); const code = setupCode();
+    if (!code || !b.code || !crypto.timingSafeEqual(crypto.createHash('sha256').update(String(b.code).trim()).digest(), crypto.createHash('sha256').update(code).digest())) return send(res, 403, { error: 'Setup code is wrong.' });
+    const username = str(b.username, 40).toLowerCase().replace(/[^a-z0-9._-]/g, '');
+    if (username.length < 3 || String(b.password || '').length < 10) return send(res, 400, { error: 'Username needs 3+ characters and password 10+ characters.' });
+    users = [{ username, role: 'owner', ...hashPw(String(b.password)), created: Date.now() }]; writeJson('users.json', users);
+    try { fs.unlinkSync(file('SETUP-CODE.txt')); } catch {}
+    log(username, 'Created the owner account');
+    return send(res, 200, { ok: true }, { 'Set-Cookie': newSession(username) });
+  }
+  if (route === '/login' && M === 'POST') {
+    const b = await readJsonBody(req); const ip = ipOf(req);
+    if (limited('login:' + ip, 6, 15 * 60e3)) return send(res, 429, { error: 'Too many tries. Wait 15 minutes.' });
+    const u = users.find((x) => x.username === str(b.username, 40).toLowerCase());
+    if (!u || !checkPw(u, String(b.password || ''))) return send(res, 401, { error: 'Wrong username or password.' });
+    buckets.delete('login:' + ip); log(u.username, 'Signed in');
+    return send(res, 200, { ok: true }, { 'Set-Cookie': newSession(u.username) });
+  }
+  if (route === '/logout' && M === 'POST') { const sid = cookies(req).hn_admin; if (sid) { delete sessions[sid]; writeJson('sessions.json', sessions); } return send(res, 200, { ok: true }, { 'Set-Cookie': `hn_admin=; HttpOnly${SECURE}; SameSite=Strict; Path=/; Max-Age=0` }); }
+
+  const user = sessionUser(req);
+  if (!user) return send(res, 401, { error: 'Please sign in.' });
+  const U = user.username;
+
+  if (route === '/overview') return send(res, 200, overview(user));
+
+  // leads
+  if (route === '/leads' && M === 'GET') return send(res, 200, { leads });
+  if (route === '/leads.csv') {
+    const keys = [...new Set(leads.flatMap((l) => Object.keys(l.fields)))];
+    const rows = [['id', 'date', 'type', 'status', ...keys, 'page', 'note'], ...leads.map((l) => [l.id, new Date(l.at).toISOString(), l.kind, l.status, ...keys.map((k) => l.fields[k] || ''), l.page, l.note])];
+    return send(res, 200, '\ufeff' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n'), { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="hirenurse-leads-${day()}.csv"` });
+  }
+  let m;
+  if ((m = route.match(/^\/leads\/([a-f0-9]{12})$/))) {
+    const l = leads.find((x) => x.id === m[1]); if (!l) return send(res, 404, { error: 'Not found' });
+    if (M === 'PATCH') { const b = await readJsonBody(req); if (['new', 'contacted', 'won', 'lost'].includes(b.status)) l.status = b.status; if (b.note !== undefined) l.note = str(b.note, 3000); writeJson('leads.json', leads); return send(res, 200, l); }
+    if (M === 'DELETE') { leads = leads.filter((x) => x !== l); writeJson('leads.json', leads); log(U, 'Deleted a lead'); return send(res, 200, { ok: true }); }
+  }
+
+  // content
+  if (route === '/settings') {
+    if (M === 'PUT') { const v = clean.settings(await readJsonBody(req)); writeJson('settings.json', v); markDirty(U, 'Updated site settings'); return send(res, 200, v); }
+    const d = await getDefaults(); return send(res, 200, { defaults: d.site, value: readJson('settings.json', null) });
+  }
+  if (route === '/pricing') {
+    if (M === 'PUT') { const v = clean.pricing(await readJsonBody(req)); writeJson('pricing.json', v); markDirty(U, 'Updated prices'); return send(res, 200, v); }
+    const d = await getDefaults(); return send(res, 200, { defaults: d.pricing, value: readJson('pricing.json', {}) });
+  }
+  if (route === '/pages' && M === 'GET') { const d = await getDefaults(); return send(res, 200, { pages: d.pages, value: readJson('pages.json', {}) }); }
+  if ((m = route.match(/^\/pages(\/.*)$/)) && M === 'PUT') {
+    const key = m[1]; const d = await getDefaults();
+    if (!d.pages.some((p) => p.key === key)) return send(res, 404, { error: 'Unknown page' });
+    const all = readJson('pages.json', {}); const v = clean.page(await readJsonBody(req));
+    if (Object.values(v).some((x) => (Array.isArray(x) ? x.length : x))) all[key] = v; else delete all[key];
+    writeJson('pages.json', all); markDirty(U, 'Edited page ' + key); return send(res, 200, all[key] || {});
+  }
+  if (route === '/ceo') {
+    if (M === 'PUT') { const v = clean.ceo(await readJsonBody(req)); writeJson('ceo.json', v); markDirty(U, 'Updated founder profile'); return send(res, 200, v); }
+    const d = await getDefaults(); return send(res, 200, { defaults: d.ceo, value: readJson('ceo.json', null) });
+  }
+  if (route === '/jobs') {
+    if (M === 'PUT') { const v = clean.jobs(await readJsonBody(req)); writeJson('jobs.json', v); markDirty(U, 'Updated job openings'); return send(res, 200, v); }
+    return send(res, 200, { value: readJson('jobs.json', []) });
+  }
+
+  // media
+  if (route === '/media' && M === 'GET') {
+    const names = (await fsp.readdir(MEDIA)).filter((n) => /^[\w-]+\.(webp|png|jpg|pdf)$/.test(n));
+    const list = await Promise.all(names.map(async (n) => { const s = await fsp.stat(path.join(MEDIA, n)); return { name: n, url: '/media/' + n, size: s.size, at: s.mtimeMs }; }));
+    return send(res, 200, { media: list.sort((a, b) => b.at - a.at) });
+  }
+  if (route === '/media' && M === 'POST') {
+    const b = await readBody(req, 8 << 20); const ext = sniff(b);
+    if (!ext) return send(res, 400, { error: 'Only WEBP, PNG, JPG or PDF files are allowed.' });
+    const base = str(decodeURIComponent(req.headers['x-filename'] || 'file'), 60).replace(/\.[^.]*$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'file';
+    const name = `${base}-${crypto.randomBytes(3).toString('hex')}.${ext}`;
+    await fsp.writeFile(path.join(MEDIA, name), b); log(U, 'Uploaded ' + name);
+    return send(res, 200, { name, url: '/media/' + name });
+  }
+  if ((m = route.match(/^\/media\/([\w-]+\.(webp|png|jpg|pdf))$/)) && M === 'DELETE') { try { await fsp.unlink(path.join(MEDIA, m[1])); } catch {} log(U, 'Deleted ' + m[1]); return send(res, 200, { ok: true }); }
+
+  // publish
+  if (route === '/publish' && M === 'GET') {
+    let tail = ''; try { tail = fs.readFileSync(file('publish.log'), 'utf8').split('\n').slice(-60).join('\n'); } catch {}
+    return send(res, 200, { ...publishStatus(), queued: fs.existsSync(file('publish.request')), dirty: isDirty(), dirtyAt: metaState.dirtyAt, log: tail });
+  }
+  if (route === '/publish' && M === 'POST') { const ok = requestPublish(U); return send(res, ok ? 200 : 409, ok ? { ok: true } : { error: 'A publish is already running.' }); }
+
+  // account and team
+  if (route === '/password' && M === 'POST') {
+    const b = await readJsonBody(req);
+    if (!checkPw(user, String(b.current || ''))) return send(res, 400, { error: 'Current password is wrong.' });
+    if (String(b.password || '').length < 10) return send(res, 400, { error: 'New password needs 10+ characters.' });
+    Object.assign(user, hashPw(String(b.password))); writeJson('users.json', users);
+    for (const [k, v] of Object.entries(sessions)) if (v.user === U && k !== cookies(req).hn_admin) delete sessions[k];
+    writeJson('sessions.json', sessions); log(U, 'Changed password'); return send(res, 200, { ok: true });
+  }
+  if (route === '/users') {
+    if (M === 'GET') return send(res, 200, { users: users.map((u) => ({ username: u.username, role: u.role, created: u.created })), me: U, role: user.role });
+    if (!roleOk(user, 'owner')) return send(res, 403, { error: 'Only the owner can manage the team.' });
+    const b = await readJsonBody(req);
+    if (M === 'POST') {
+      const username = str(b.username, 40).toLowerCase().replace(/[^a-z0-9._-]/g, '');
+      if (username.length < 3 || String(b.password || '').length < 10) return send(res, 400, { error: 'Username needs 3+ characters and password 10+ characters.' });
+      if (users.some((u) => u.username === username)) return send(res, 400, { error: 'That username exists.' });
+      users.push({ username, role: b.role === 'owner' ? 'owner' : 'editor', ...hashPw(String(b.password)), created: Date.now() }); writeJson('users.json', users); log(U, 'Added team member ' + username); return send(res, 200, { ok: true });
+    }
+    if (M === 'DELETE') {
+      if (b.username === U) return send(res, 400, { error: 'You cannot remove yourself.' });
+      users = users.filter((u) => u.username !== b.username); writeJson('users.json', users);
+      for (const [k, v] of Object.entries(sessions)) if (v.user === b.username) delete sessions[k];
+      writeJson('sessions.json', sessions); log(U, 'Removed team member ' + b.username); return send(res, 200, { ok: true });
+    }
+  }
+  if (route === '/activity') return send(res, 200, { activity });
+  send(res, 404, { error: 'Not found' });
+}
+
+// ---------- static admin UI ----------
+const UI = path.join(HERE, 'ui');
+const UI_TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
+const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+async function serveUi(res, p) {
+  let name = p.replace(/^\/admin\/?/, '');
+  if (!/^[\w-]+\.(js|css|svg)$/.test(name)) name = 'index.html';
+  try { const b = await fsp.readFile(path.join(UI, name)); send(res, 200, b, { 'Content-Type': UI_TYPES[path.extname(name)], 'Content-Security-Policy': CSP, 'X-Frame-Options': 'DENY', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'same-origin' }); } catch { send(res, 404, 'Not found'); }
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://x');
+    const p = url.pathname;
+    if (p === '/api/lead' && req.method === 'POST') return await apiLead(req, res);
+    if (p === '/api/hit' && req.method === 'POST') return await apiHit(req, res);
+    if (p.startsWith('/api/admin/') || p === '/api/admin') return await admin(req, res, url);
+    if (p.startsWith('/media/')) return await serveMedia(req, res, p.slice(7));
+    if (p === '/admin' || p.startsWith('/admin/')) return await serveUi(res, p);
+    if (p === '/api/health') return send(res, 200, { ok: true });
+    send(res, 404, { error: 'Not found' });
+  } catch (e) {
+    if (!res.headersSent) send(res, e.code >= 400 && e.code < 500 ? e.code : 500, { error: e.code >= 400 && e.code < 500 ? e.message : 'Server error' });
+    if (!(e.code >= 400 && e.code < 500)) console.error(e);
+  }
+});
+server.listen(PORT, HOST, () => { console.log(`HireNurse admin on http://${HOST}:${PORT}`); loadDefaults(); });
+process.on('SIGTERM', () => { if (hitsDirty) writeJson('hits.json', hits); process.exit(0); });

@@ -1,0 +1,439 @@
+/* HireNurse.pk admin panel (vanilla JS, no build step) */
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const fmtN = (n) => Number(n || 0).toLocaleString('en-US');
+const ago = (t) => { const s = (Date.now() - t) / 1000; if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + ' min ago'; if (s < 86400) return Math.floor(s / 3600) + ' h ago'; if (s < 86400 * 30) return Math.floor(s / 86400) + ' d ago'; return new Date(t).toLocaleDateString('en-GB'); };
+const dt = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const KIND = { hire: 'Care request', register: 'Nurse registration', contact: 'Enquiry', equipment: 'Equipment', visit: 'Home visit', employer: 'Staffing request', cv: 'CV / job application', overseas: 'Overseas parents care', replacement: 'Replacement', interview: 'Interview booking' };
+const FIELD = { name: 'Name', phone: 'Phone', email: 'Email', city: 'City', service: 'Type of care', schedule: 'Schedule', qualification: 'Qualification', notes: 'Notes', start: 'Start date', mode: 'Rent or buy', item: 'Item', duration: 'Duration', date: 'Date', time: 'Time', organisation: 'Organisation', count: 'Staff needed', experience: 'Experience', country: 'Lives in', booking: 'Booking', reason: 'Reason', urgency: 'Urgency', registration: 'Registration no.', nurse: 'Preferred nurse' };
+const STATUS = ['new', 'contacted', 'won', 'lost'];
+
+const ICONS = {
+  dash: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
+  inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>',
+  pages: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+  price: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+  jobs: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
+  cog: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+  rocket: '<path d="M5 19c-1-3 0-6 3-8l3 3c-2 3-5 4-6 5zM12 15l-3-3c2-5 6-8 12-9-1 6-4 10-9 12z"/><circle cx="15" cy="9" r="1.5"/>',
+  team: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M16 4.5a3.5 3.5 0 0 1 0 7M18 13.5a6 6 0 0 1 4 6.5"/>',
+  ext: '<path d="M14 3h7v7M10 14 21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/>',
+  menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+  out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+};
+const ic = (n) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+
+// ---------- api ----------
+async function api(path, opts = {}) {
+  const o = { method: opts.method || 'GET', headers: { 'X-HN': '1' }, credentials: 'same-origin' };
+  if (opts.body !== undefined) { if (opts.raw) { o.body = opts.body; Object.assign(o.headers, opts.headers || {}); } else { o.body = JSON.stringify(opts.body); o.headers['Content-Type'] = 'application/json'; } }
+  const r = await fetch('/api/admin' + path, o);
+  let data = {}; try { data = await r.json(); } catch {}
+  if (r.status === 401 && path !== '/login') { state.user = null; renderAuth(); throw new Error('Please sign in.'); }
+  if (!r.ok) throw new Error(data.error || 'Something went wrong (' + r.status + ')');
+  return data;
+}
+function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.className = 'on' + (bad ? ' bad' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => (t.className = ''), 3200); }
+const guard = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message, true); } };
+
+// ---------- tooltip ----------
+document.addEventListener('mouseover', (e) => { const el = e.target.closest('[data-tip]'); const tip = $('#tip'); if (!el) { tip.className = ''; return; } tip.innerHTML = el.dataset.tip; tip.className = 'on'; });
+document.addEventListener('mousemove', (e) => { const tip = $('#tip'); if (!tip.classList.contains('on')) return; const w = tip.offsetWidth; tip.style.left = Math.min(window.innerWidth - w - 8, e.clientX + 14) + 'px'; tip.style.top = e.clientY - 44 + 'px'; });
+
+// ---------- state & routing ----------
+const state = { user: null, role: '', dirty: false, newLeads: 0 };
+const NAV = [
+  ['dashboard', 'Dashboard', 'dash'], ['leads', 'Leads inbox', 'inbox'], ['pages', 'Pages & SEO', 'pages'], ['prices', 'Prices', 'price'],
+  ['jobs', 'Job openings', 'jobs'], ['settings', 'Site settings', 'cog'], ['founder', 'Founder profile', 'user'], ['media', 'Media library', 'image'],
+  ['publish', 'Publish', 'rocket'], ['team', 'Team & account', 'team'],
+];
+const route = () => (location.hash.slice(2) || 'dashboard').split('/')[0];
+window.addEventListener('hashchange', () => state.user && renderPage());
+
+async function boot() {
+  try { const s = await api('/state'); if (s.user) { state.user = s.user.username; state.role = s.user.role; renderShell(); } else renderAuth(s.setup); }
+  catch (e) { $('#app').innerHTML = `<div class="boot"><p>Could not reach the admin server. ${esc(e.message)}</p></div>`; }
+}
+
+function renderAuth(setup) {
+  $('#app').className = '';
+  $('#app').innerHTML = `<div class="auth"><form class="auth-card" id="authf"><div class="boot-logo">HireNurse<span>.pk</span></div>
+  ${setup ? `<p><b>First-time setup.</b> Enter the setup code from the server and choose the owner login. Find the code with this command in the Hostinger browser terminal:<br><code>cat /var/lib/hirenurse/SETUP-CODE.txt</code></p>
+  <label>Setup code<input name="code" required autocomplete="off"></label>` : '<p>Sign in to manage the website.</p>'}
+  <label>Username<input name="username" required autocomplete="username" minlength="3"></label>
+  <label>Password${setup ? ' (10+ characters)' : ''}<input name="password" type="password" required autocomplete="${setup ? 'new-password' : 'current-password'}" minlength="${setup ? 10 : 1}"></label>
+  <div class="err" id="autherr"></div><button class="btn primary block">${setup ? 'Create owner account' : 'Sign in'}</button></form></div>`;
+  $('#authf').addEventListener('submit', async (e) => {
+    e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
+    try { await api(setup ? '/setup' : '/login', { method: 'POST', body: fd }); const s = await api('/state'); state.user = s.user.username; state.role = s.user.role; renderShell(); }
+    catch (err) { $('#autherr').textContent = err.message; }
+  });
+}
+
+function renderShell() {
+  $('#app').className = '';
+  $('#app').innerHTML = `<div class="shell"><aside class="side" id="side"><div class="brand">HireNurse<span>.pk</span><small>ADMIN PANEL</small></div><nav id="nav">${NAV.map(([k, t, i]) => `<a href="#/${k}" data-k="${k}">${ic(i)}<span>${t}</span>${k === 'leads' ? '<span class="count" id="newcount" hidden></span>' : ''}</a>`).join('')}</nav>
+  <div class="foot"><a href="/" target="_blank" rel="noopener">${ic('ext')} View website</a><span>Signed in as <b>${esc(state.user)}</b></span><a href="#" id="logout">${ic('out')} Sign out</a></div></aside>
+  <div class="main"><div class="topbar"><button class="btn sm menu" id="menu" aria-label="Menu">${ic('menu')}</button><div class="grow"></div><span class="pubstate" id="pubstate"></span><button class="btn primary" id="pubbtn">${ic('rocket')} Publish changes</button></div><div class="content" id="content"></div></div></div>`;
+  $('#menu').onclick = () => $('#side').classList.toggle('open');
+  $('#nav').onclick = () => $('#side').classList.remove('open');
+  $('#logout').onclick = guard(async (e) => { e.preventDefault(); await api('/logout', { method: 'POST' }); state.user = null; renderAuth(false); });
+  $('#pubbtn').onclick = guard(publishNow);
+  renderPage(); refreshPub(); clearInterval(boot.t); boot.t = setInterval(refreshPub, 15000);
+}
+
+async function refreshPub() {
+  if (!state.user) return;
+  try {
+    const p = await api('/publish');
+    state.dirty = p.dirty;
+    const run = p.queued || p.state === 'running';
+    const el = $('#pubstate'); if (!el) return;
+    el.innerHTML = run ? '<span class="dot run"></span><span class="txt">Publishing...</span>' : p.state === 'failed' ? '<span class="dot fail"></span><span class="txt">Last publish failed</span>' : p.dirty ? '<span class="dot dirty"></span><span class="txt">Unpublished changes</span>' : '<span class="dot"></span><span class="txt">Website is up to date</span>';
+    $('#pubbtn').disabled = run;
+    if (run) { clearTimeout(refreshPub.t); refreshPub.t = setTimeout(refreshPub, 4000); }
+    if (route() === 'publish' && $('#publog')) renderPublishInfo(p);
+  } catch {}
+}
+async function publishNow() {
+  if (!confirm('Publish all saved changes to the live website now? It takes about 1 to 3 minutes.')) return;
+  await api('/publish', { method: 'POST' }); toast('Publishing started. The live site updates in 1 to 3 minutes.'); refreshPub();
+}
+function afterSave(msg = 'Saved') { state.dirty = true; toast(msg + '. Press "Publish changes" to put it live.'); refreshPub(); }
+
+function renderPage() {
+  const r = NAV.some((n) => n[0] === route()) ? route() : 'dashboard';
+  $$('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.k === r));
+  $$('.drawer-bg').forEach((x) => x.remove()); const c = $('#content'); c.onclick = null; c.innerHTML = '<p class="empty">Loading...</p>';
+  window.scrollTo(0, 0);
+  guard(PAGES[r])(c);
+}
+
+// ---------- charts (SVG; single series each, no dual axis) ----------
+function columnChart(rows, key, label, cls = '') {
+  const W = 640, H = 210, L = 34, B = 24, T = 10, n = rows.length;
+  const max = Math.max(1, ...rows.map((r) => r[key])); const nice = niceMax(max);
+  const bw = (W - L) / n; const y = (v) => T + (H - T - B) * (1 - v / nice);
+  const ticks = [0, nice / 2, nice];
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}, last 30 days">`;
+  s += ticks.map((t) => `<line class="grid" x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${fmtN(t)}</text>`).join('');
+  rows.forEach((r, i) => {
+    const v = r[key], x = L + i * bw, h = Math.max(v ? 3 : 0, H - B - y(v)), w = Math.max(3, bw - 4);
+    const d = new Date(r.d + 'T00:00:00');
+    s += `<g data-tip="<b>${fmtN(v)}</b>${esc(label)} on ${d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}"><rect class="hit" x="${x}" y="${T}" width="${bw}" height="${H - T - B}"/><path class="bar ${cls}" d="${roundTop(x + 2, H - B - h, w, h)}"/></g>`;
+    if (i % 5 === 0 || i === n - 1) s += `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}</text>`;
+  });
+  return s + '</svg>';
+}
+const niceMax = (m) => { const p = Math.pow(10, Math.floor(Math.log10(m))); for (const k of [1, 2, 2.5, 5, 10]) if (k * p >= m) return Math.max(2, k * p); return m; };
+const roundTop = (x, y, w, h) => { if (h <= 0) return ''; const r = Math.min(4, w / 2, h); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; };
+function hbars(list, fmtName = (x) => x, emptyMsg = 'No data yet') {
+  if (!list.length) return `<p class="empty">${emptyMsg}</p>`;
+  const max = Math.max(...list.map((x) => x[1]));
+  return `<div class="hbars">${list.map(([k, v]) => `<div class="hbar" data-tip="<b>${fmtN(v)}</b>${esc(fmtName(k))}"><span class="nm">${esc(fmtName(k))}</span><svg viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true"><rect class="bg" x="0" y="0" width="100" height="12" rx="4"/><rect class="fg" x="0" y="0" width="${Math.max(2, (v / max) * 100)}" height="12" rx="4"/></svg><span class="n">${fmtN(v)}</span></div>`).join('')}</div>`;
+}
+
+// ---------- pages ----------
+const PAGES = {};
+
+PAGES.dashboard = async (c) => {
+  const o = await api('/overview');
+  state.newLeads = o.kpi.newLeads; const nc = $('#newcount'); if (nc) { nc.hidden = !o.kpi.newLeads; nc.textContent = o.kpi.newLeads; }
+  const done = o.checklist.filter((x) => x[1]).length, pct = Math.round((done / o.checklist.length) * 100);
+  const conv = o.kpi.visitors30 ? ((o.kpi.leads30 / o.kpi.visitors30) * 100).toFixed(1) + '%' : 'n/a';
+  const hour = new Date().getHours(); const hi = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  c.innerHTML = `
+  <div class="hero-band"><div><h1>${hi}, ${esc(o.user)}</h1><p>${o.kpi.newLeads ? `You have <b>${o.kpi.newLeads}</b> new lead${o.kpi.newLeads > 1 ? 's' : ''} waiting for a call back.` : 'No new leads waiting. Everything is handled.'}</p></div><div class="actions"><a class="btn" href="#/leads">Open leads inbox</a><a class="btn" href="/" target="_blank" rel="noopener">View website</a></div></div>
+  <div class="kpis">
+    <div class="kpi"><div class="label">New leads</div><div class="val">${fmtN(o.kpi.newLeads)}</div><div class="note">${fmtN(o.kpi.leadsToday)} today, ${fmtN(o.kpi.leads7)} this week</div></div>
+    <div class="kpi"><div class="label">Leads, 30 days</div><div class="val">${fmtN(o.kpi.leads30)}</div><div class="note">${fmtN(o.kpi.won)} won, ${fmtN(o.kpi.totalLeads)} all time</div></div>
+    <div class="kpi"><div class="label">Visitors, 30 days</div><div class="val">${fmtN(o.kpi.visitors30)}</div><div class="note">${fmtN(o.kpi.visitorsToday)} today, ${fmtN(o.kpi.views30)} page views</div></div>
+    <div class="kpi"><div class="label">Lead rate</div><div class="val">${conv}</div><div class="note">Leads per visitor, 30 days</div></div>
+  </div>
+  <div class="cards c11">
+    <div class="card"><h2>Leads per day</h2><p class="sub">Form requests received, last 30 days</p>${columnChart(o.series, 'leads', 'leads')}</div>
+    <div class="card"><h2>Visitors per day</h2><p class="sub">Unique visitors, last 30 days (no cookies used)</p>${columnChart(o.series, 'visitors', 'visitors', 'alt')}</div>
+  </div><br>
+  <div class="cards c3">
+    <div class="card"><h2>Leads by type</h2><p class="sub">Last 30 days</p>${hbars(o.byKind, (k) => KIND[k] || k, 'No leads in the last 30 days')}</div>
+    <div class="card"><h2>Leads by city</h2><p class="sub">Last 30 days</p>${hbars(o.byCity, (k) => k, 'No leads in the last 30 days')}</div>
+    <div class="card"><h2>Traffic sources</h2><p class="sub">Where visitors came from, 30 days</p>${hbars(o.refs, (k) => k, 'No visits recorded yet')}</div>
+  </div><br>
+  <div class="cards c2">
+    <div class="card"><h2>Latest leads</h2><p class="sub">Click a lead to open it</p>${o.recent.length ? `<ul class="mini-leads">${o.recent.map(miniLead).join('')}</ul>` : '<p class="empty">No leads yet. Requests from the website forms will appear here.</p>'}</div>
+    <div class="card"><h2>Website setup</h2><p class="sub">${done} of ${o.checklist.length} done</p><div class="progress"><i id="prog"></i></div><ul class="checklist">${o.checklist.map(([t, y]) => `<li><span class="tick ${y ? 'y' : ''}">${y ? '✓' : '!'}</span>${esc(t)}</li>`).join('')}</ul><br><a class="btn sm" href="#/settings">Complete settings</a></div>
+  </div><br>
+  <div class="cards c3">
+    <div class="card"><h2>Top pages</h2><p class="sub">Most viewed, 30 days</p>${hbars(o.topPages, (k) => k, 'No visits recorded yet')}</div>
+    <div class="card"><h2>Devices</h2><p class="sub">Page views by device, 30 days</p>${hbars(o.devices, (k) => k[0].toUpperCase() + k.slice(1), 'No visits recorded yet')}</div>
+    <div class="card"><h2>Recent activity</h2><p class="sub">Changes made in this panel</p>${o.activity.length ? `<ul class="feed">${o.activity.map((a) => `<li><span>${esc(a.action)} <small>by ${esc(a.user)}</small></span><span>${ago(a.at)}</span></li>`).join('')}</ul>` : '<p class="empty">No activity yet</p>'}</div>
+  </div>`;
+  $('#prog').style.width = pct + '%';
+  $$('.mini-leads li', c).forEach((li) => (li.onclick = () => { location.hash = '#/leads/' + li.dataset.id; }));
+};
+const leadName = (l) => l.fields.name || l.fields.organisation || l.fields.phone || l.fields.email || 'Unknown';
+const initials = (s) => String(s).split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
+const miniLead = (l) => `<li data-id="${esc(l.id)}"><span class="av">${esc(initials(leadName(l)))}</span><span class="who"><b>${esc(leadName(l))}</b><small>${esc(KIND[l.kind] || l.kind)}${l.fields.city ? ' · ' + esc(l.fields.city) : ''} · ${ago(l.at)}</small></span><span class="badge ${esc(l.status)}">${esc(l.status)}</span></li>`;
+
+// leads
+PAGES.leads = async (c) => {
+  const { leads } = await api('/leads');
+  const f = { status: '', kind: '', q: '' };
+  c.innerHTML = `<div class="head"><div><h1>Leads inbox</h1><p>Every request sent from the website forms. Call back, update the status and keep notes.</p></div><a class="btn" href="/api/admin/leads.csv">Download CSV</a></div>
+  <div class="tabs" id="stabs">${['', ...STATUS].map((s) => `<button data-s="${s}" class="${s ? '' : 'on'}">${s ? s[0].toUpperCase() + s.slice(1) : 'All'} (${s ? leads.filter((l) => l.status === s).length : leads.length})</button>`).join('')}</div>
+  <div class="filters"><input class="grow" id="lq" placeholder="Search name, phone, city, notes..."><select id="lk"><option value="">All types</option>${Object.entries(KIND).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+  <div class="tablewrap"><table><thead><tr><th>Name</th><th>Type</th><th>Phone</th><th>City</th><th>Received</th><th>Status</th></tr></thead><tbody id="lrows"></tbody></table></div>`;
+  const draw = () => {
+    const q = f.q.toLowerCase();
+    const rows = leads.filter((l) => (!f.status || l.status === f.status) && (!f.kind || l.kind === f.kind) && (!q || JSON.stringify(l.fields).toLowerCase().includes(q) || l.note.toLowerCase().includes(q)));
+    $('#lrows').innerHTML = rows.length ? rows.map((l) => `<tr class="click" data-id="${esc(l.id)}"><td><b>${esc(leadName(l))}</b></td><td>${esc(KIND[l.kind] || l.kind)}</td><td>${esc(l.fields.phone || '')}</td><td>${esc(l.fields.city || '')}</td><td>${ago(l.at)}</td><td><span class="badge ${esc(l.status)}">${esc(l.status)}</span></td></tr>`).join('') : '<tr><td colspan="6"><p class="empty">No leads match.</p></td></tr>';
+    $$('#lrows tr.click').forEach((tr) => (tr.onclick = () => openLead(leads.find((l) => l.id === tr.dataset.id), leads, draw)));
+  };
+  $('#stabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; f.status = b.dataset.s; $$('#stabs button').forEach((x) => x.classList.toggle('on', x === b)); draw(); };
+  $('#lq').oninput = (e) => { f.q = e.target.value; draw(); };
+  $('#lk').onchange = (e) => { f.kind = e.target.value; draw(); };
+  draw();
+  const id = location.hash.split('/')[2]; if (id) { const l = leads.find((x) => x.id === id); if (l) openLead(l, leads, draw); }
+};
+function drawer(html) {
+  const bg = document.createElement('div'); bg.className = 'drawer-bg'; bg.innerHTML = `<div class="drawer" role="dialog" aria-modal="true">${html}</div>`;
+  document.body.appendChild(bg);
+  const close = () => { bg.remove(); document.removeEventListener('keydown', key); };
+  const key = (e) => e.key === 'Escape' && close();
+  document.addEventListener('keydown', key);
+  bg.addEventListener('mousedown', (e) => e.target === bg && close());
+  $$('[data-close]', bg).forEach((b) => (b.onclick = close));
+  return { el: bg, close };
+}
+function openLead(l, leads, redraw) {
+  const phone = (l.fields.phone || '').replace(/[^\d+]/g, ''); const wa = phone.replace(/^\+/, '').replace(/^0/, '92');
+  const d = drawer(`<div class="dh"><div><h2>${esc(leadName(l))}</h2><p class="sub">${esc(KIND[l.kind] || l.kind)} · received ${dt(l.at)}</p></div><button class="btn sm" data-close>Close</button></div>
+  <div class="actions">${phone ? `<a class="btn primary" href="tel:${esc(phone)}">Call ${esc(l.fields.phone)}</a><a class="btn" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${l.fields.email ? `<a class="btn" href="mailto:${esc(l.fields.email)}">Email</a>` : ''}</div>
+  <dl class="kv">${Object.entries(l.fields).map(([k, v]) => `<dt>${esc(FIELD[k] || k)}</dt><dd>${esc(v)}</dd>`).join('')}<dt>Sent from page</dt><dd>${l.page ? `<a href="${esc(l.page)}" target="_blank" rel="noopener">${esc(l.page)}</a>` : '-'}</dd><dt>Device</dt><dd>${esc(l.device || '-')}</dd></dl>
+  <label class="f">Status</label><div class="tabs" id="lst">${STATUS.map((s) => `<button data-s="${s}" class="${l.status === s ? 'on' : ''}">${s[0].toUpperCase() + s.slice(1)}</button>`).join('')}</div>
+  <label class="f">Notes for your team<textarea id="lnote" placeholder="Called on Monday, family wants a female nurse for night shift...">${esc(l.note)}</textarea></label>
+  <div class="actions"><button class="btn primary" id="lsave">Save notes</button><button class="btn danger" id="ldel">Delete lead</button></div>`);
+  const upd = guard(async (body) => { Object.assign(l, await api('/leads/' + l.id, { method: 'PATCH', body })); redraw(); toast('Lead updated'); });
+  $('#lst', d.el).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $$('#lst button', d.el).forEach((x) => x.classList.toggle('on', x === b)); upd({ status: b.dataset.s }); };
+  $('#lsave', d.el).onclick = () => upd({ note: $('#lnote', d.el).value });
+  $('#ldel', d.el).onclick = guard(async () => { if (!confirm('Delete this lead permanently?')) return; await api('/leads/' + l.id, { method: 'DELETE' }); leads.splice(leads.indexOf(l), 1); redraw(); d.close(); toast('Lead deleted'); });
+}
+
+// pages & SEO
+const lenBadge = (n, lo, hi) => (n >= lo && n <= hi ? 'ok' : 'bad');
+PAGES.pages = async (c) => {
+  const { pages, value } = await api('/pages');
+  const groups = [...new Set(pages.map((p) => p.group))];
+  const f = { g: '', q: '' };
+  c.innerHTML = `<div class="head"><div><h1>Pages & SEO</h1><p>${pages.length} pages. Change the Google title, meta description, main heading and keywords, hide a page from Google, or add your own section to any page.</p></div></div>
+  <div class="tabs" id="gtabs"><button class="on" data-g="">All (${pages.length})</button>${groups.map((g) => `<button data-g="${esc(g)}">${esc(g)} (${pages.filter((p) => p.group === g).length})</button>`).join('')}</div>
+  <div class="filters"><input class="grow" id="pq" placeholder="Search by address or title..."></div>
+  <div class="tablewrap"><table><thead><tr><th>Page</th><th>Google title</th><th>Title</th><th>Description</th><th>Words</th><th>Edited</th></tr></thead><tbody id="prows"></tbody></table></div>`;
+  const cur = (p) => ({ ...p, ...Object.fromEntries(Object.entries(value[p.key] || {}).filter(([, v]) => (Array.isArray(v) ? v.length : v))) });
+  const draw = () => {
+    const q = f.q.toLowerCase();
+    const rows = pages.filter((p) => (!f.g || p.group === f.g) && (!q || (p.key + ' ' + cur(p).title).toLowerCase().includes(q)));
+    $('#prows').innerHTML = rows.map((p) => { const x = cur(p); const tl = x.title.length + 16, dl = x.description.length; return `<tr class="click" data-k="${esc(p.key)}"><td><b>${esc(p.key)}</b></td><td>${esc(x.title)}</td><td><span class="badge ${lenBadge(tl, 30, 65) === 'ok' ? 'ok' : 'warn'}">${tl}</span></td><td><span class="badge ${lenBadge(dl, 110, 165) === 'ok' ? 'ok' : 'warn'}">${dl}</span></td><td>${fmtN(p.words)}</td><td>${value[p.key] ? '<span class="badge new">Edited</span>' : ''}${value[p.key]?.noindex ? ' <span class="badge lost">Hidden</span>' : ''}</td></tr>`; }).join('');
+    $$('#prows tr').forEach((tr) => (tr.onclick = () => editPage(pages.find((p) => p.key === tr.dataset.k), value, draw)));
+  };
+  $('#gtabs').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; f.g = b.dataset.g; $$('#gtabs button').forEach((x) => x.classList.toggle('on', x === b)); draw(); };
+  $('#pq').oninput = (e) => { f.q = e.target.value; draw(); };
+  draw();
+};
+function editPage(p, value, redraw) {
+  const o = value[p.key] || {};
+  const d = drawer(`<div class="dh"><div><h2>Edit page</h2><p class="sub"><a href="${esc(p.key)}" target="_blank" rel="noopener">hirenurse.pk${esc(p.key)}</a></p></div><button class="btn sm" data-close>Close</button></div>
+  <p class="sub">Leave a box empty to keep the original text. Google preview:</p>
+  <div class="serp"><div class="u">hirenurse.pk › ${esc(p.key.split('/').filter(Boolean).join(' › '))}</div><div class="t" id="st"></div><div class="d" id="sd"></div></div>
+  <label class="f">Google title <span class="counter" id="ct"></span><input id="et" value="${esc(o.title || '')}" placeholder="${esc(p.title)}" maxlength="120"><small>" | HireNurse.pk" is added at the end automatically. Aim for 30 to 60 characters in total.</small></label>
+  <label class="f">Meta description <span class="counter" id="cd"></span><textarea id="ed" maxlength="320" placeholder="${esc(p.description)}">${esc(o.description || '')}</textarea><small>Aim for 120 to 160 characters. Mention the service, the city and a reason to click.</small></label>
+  <label class="f">Main heading (H1)<input id="eh" value="${esc(o.h1 || '')}" placeholder="${esc(p.h1)}" maxlength="160"></label>
+  <label class="f">Keywords <small>(comma separated)</small><input id="ek" value="${esc((o.keywords || []).join(', '))}" placeholder="${esc(p.keywords.slice(0, 8).join(', '))}"></label>
+  <label class="check"><input type="checkbox" id="en" ${o.noindex ? 'checked' : ''}> Hide this page from Google (noindex, removed from sitemap)</label>
+  <label class="f">Extra section at the end of the page <small>Simple format: "## Heading", "- list item", **bold**, [link text](/contact/). Leave empty for none.</small><textarea id="ex" rows="9">${esc(o.extra || '')}</textarea></label>
+  <div class="actions"><button class="btn primary" id="psave">Save page</button><button class="btn" id="preset">Reset to original</button></div>`);
+  const prev = () => {
+    const t = ($('#et', d.el).value || p.title) + ' | HireNurse.pk', ds = $('#ed', d.el).value || p.description;
+    $('#st', d.el).textContent = t.length > 62 ? t.slice(0, 60) + '...' : t; $('#sd', d.el).textContent = ds.length > 160 ? ds.slice(0, 157) + '...' : ds;
+    const ct = $('#ct', d.el); ct.textContent = t.length + ' characters'; ct.className = 'counter ' + lenBadge(t.length, 30, 65);
+    const cd = $('#cd', d.el); cd.textContent = ds.length + ' characters'; cd.className = 'counter ' + lenBadge(ds.length, 110, 165);
+  };
+  $$('input,textarea', d.el).forEach((i) => (i.oninput = prev)); prev();
+  const save = guard(async (body) => { const r = await api('/pages' + p.key, { method: 'PUT', body }); if (Object.keys(r).length) value[p.key] = r; else delete value[p.key]; redraw(); d.close(); afterSave('Page saved'); });
+  $('#psave', d.el).onclick = () => save({ title: $('#et', d.el).value, description: $('#ed', d.el).value, h1: $('#eh', d.el).value, keywords: $('#ek', d.el).value.split(',').map((x) => x.trim()).filter(Boolean), noindex: $('#en', d.el).checked, extra: $('#ex', d.el).value });
+  $('#preset', d.el).onclick = () => confirm('Remove all your changes on this page?') && save({});
+}
+
+// prices
+const NICE = { bsn12: 'BSN nurse (12h)', icu12: 'ICU nurse (12h)', babynurse12: 'Baby nurse (12h)', hospitalAttendant12: 'Hospital attendant (12h)', nurse12: 'Diploma nurse (12h)', nurse24: 'Diploma nurse (24h)' };
+const LABEL = (k) => NICE[k] || k.replace(/([a-z])(\d)/g, '$1 $2').replace(/-/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (m) => m.toUpperCase()).replace(/ (\d+)$/, ' ($1h)');
+PAGES.prices = async (c) => {
+  const { defaults: D, value: V } = await api('/pricing');
+  const v = (grp, k, f, sub) => { const x = sub ? V[grp]?.[k]?.[sub]?.[f] : V[grp]?.[k]?.[f]; return x ?? ''; };
+  const row = (grp, k, r, sub = '') => `<tr><td class="k">${esc(LABEL(k))}${sub ? ` <span class="badge">${sub}</span>` : ''}<div class="def">${esc(r.unit)}</div></td><td><input type="number" min="0" step="500" data-g="${grp}" data-k="${esc(k)}" data-s="${sub}" data-f="low" value="${esc(v(grp, k, 'low', sub))}" placeholder="${r.low}"></td><td><input type="number" min="0" step="500" data-g="${grp}" data-k="${esc(k)}" data-s="${sub}" data-f="high" value="${esc(v(grp, k, 'high', sub))}" placeholder="${r.high}"></td></tr>`;
+  const tbl = (title, rows) => `<div class="card"><h2>${title}</h2><p class="sub">Grey numbers are the current defaults. Type a number to change it; leave empty to keep the default. PKR.</p><div class="tablewrap"><table class="ptable"><thead><tr><th>Item</th><th>From (PKR)</th><th>To (PKR)</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  c.innerHTML = `<div class="head"><div><h1>Prices</h1><p>Estimate ranges shown on service pages, packages, equipment and the cost calculator.</p></div><button class="btn primary" id="prsave">Save prices</button></div>
+  <div class="cards">
+  ${tbl('Care staff (monthly)', Object.entries(D.care).map(([k, r]) => row('care', k, r)).join(''))}
+  ${tbl('Visits and sessions', Object.entries(D.visit).map(([k, r]) => row('visit', k, r)).join(''))}
+  ${tbl('Medical equipment', Object.entries(D.equipment).map(([k, r]) => (r.rent ? row('equipment', k, r.rent, 'rent') : '') + (r.buy ? row('equipment', k, r.buy, 'buy') : '')).join(''))}
+  <div class="card"><h2>Overseas parents care plans</h2><p class="sub">Monthly price and what each plan includes (one item per line).</p><div class="grid3">${D.plans.map((p, i) => `<div><h3>${esc(p.name)}</h3><br><label class="f">From (PKR)<input type="number" data-plan="${i}" data-f="low" value="${esc(V.plans?.[i]?.price?.low ?? '')}" placeholder="${p.price.low}"></label><label class="f">To (PKR)<input type="number" data-plan="${i}" data-f="high" value="${esc(V.plans?.[i]?.price?.high ?? '')}" placeholder="${p.price.high}"></label><label class="f">Features<textarea rows="6" data-plan="${i}" data-f="features">${esc((V.plans?.[i]?.features?.length ? V.plans[i].features : p.features).join('\n'))}</textarea></label></div>`).join('')}</div></div>
+  <div class="card"><h2>Cost calculator</h2><p class="sub">Starting monthly price for a 12-hour shift. The calculator adjusts it by shift and city.</p><div class="grid3">${Object.entries(D.calc).map(([k, r]) => `<label class="f">${esc(r.label)}<input type="number" step="1000" data-calc="${esc(k)}" value="${esc(V.calc?.[k] ?? '')}" placeholder="${r.base}"></label>`).join('')}</div></div>
+  </div>`;
+  $('#prsave').onclick = guard(async () => {
+    const out = { care: {}, visit: {}, equipment: {}, plans: [], calc: {} };
+    $$('input[data-g]', c).forEach((i) => { if (i.value === '') return; const { g, k, s, f } = i.dataset; if (s) { ((out[g][k] ||= {})[s] ||= {})[f] = +i.value; } else (out[g][k] ||= {})[f] = +i.value; });
+    D.plans.forEach((p, i) => { const lo = $(`[data-plan="${i}"][data-f="low"]`, c).value, hi = $(`[data-plan="${i}"][data-f="high"]`, c).value; const feats = $(`[data-plan="${i}"][data-f="features"]`, c).value.split('\n').map((x) => x.trim()).filter(Boolean); out.plans[i] = { price: { ...(lo !== '' ? { low: +lo } : {}), ...(hi !== '' ? { high: +hi } : {}) }, features: feats.join('|') === p.features.join('|') ? [] : feats }; });
+    $$('input[data-calc]', c).forEach((i) => { if (i.value !== '') out.calc[i.dataset.calc] = +i.value; });
+    for (const g of ['care', 'visit']) for (const [k, r] of Object.entries(out[g])) { const def = D[g][k]; if ((r.low ?? def.low) > (r.high ?? def.high)) throw new Error(LABEL(k) + ': "From" is higher than "To".'); }
+    await api('/pricing', { method: 'PUT', body: out }); afterSave('Prices saved');
+  });
+};
+
+// jobs
+PAGES.jobs = async (c) => {
+  let { value: jobs } = await api('/jobs');
+  c.innerHTML = `<div class="head"><div><h1>Job openings</h1><p>Openings appear on the Healthcare Jobs and For Nurses pages with an Apply button, and are marked up for Google Jobs.</p></div><button class="btn primary" id="jadd">Add opening</button></div><div id="jlist"></div>`;
+  const draw = () => {
+    $('#jlist').innerHTML = jobs.length ? `<div class="tablewrap"><table><thead><tr><th>Title</th><th>City</th><th>Type</th><th>Salary</th><th>Posted</th><th>Status</th></tr></thead><tbody>${jobs.map((j, i) => `<tr class="click" data-i="${i}"><td><b>${esc(j.title)}</b></td><td>${esc(j.city)}</td><td>${esc(j.type)}</td><td>${esc(j.salary)}</td><td>${esc(j.posted)}</td><td><span class="badge ${j.active ? 'ok' : 'lost'}">${j.active ? 'Live' : 'Paused'}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="card"><p class="empty">No openings yet. Click "Add opening" to post your first job.</p></div>';
+    $$('#jlist tr.click').forEach((tr) => (tr.onclick = () => editJob(+tr.dataset.i)));
+  };
+  const saveAll = async () => { jobs = await api('/jobs', { method: 'PUT', body: jobs }); draw(); afterSave('Job openings saved'); };
+  const editJob = (i) => {
+    const j = i >= 0 ? jobs[i] : { title: '', city: 'Islamabad', type: 'Full time', salary: '', description: '', active: true, validThrough: '' };
+    const d = drawer(`<div class="dh"><h2>${i >= 0 ? 'Edit opening' : 'New opening'}</h2><button class="btn sm" data-close>Close</button></div>
+    <label class="f">Job title<input id="jt" value="${esc(j.title)}" placeholder="Female staff nurse for home care"></label>
+    <div class="grid2"><label class="f">City<input id="jc" value="${esc(j.city)}"></label><label class="f">Type<select id="jy">${['Full time', 'Part time', 'Contract', 'Temporary'].map((t) => `<option ${t === j.type ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+    <div class="grid2"><label class="f">Salary <small>(optional)</small><input id="js" value="${esc(j.salary)}" placeholder="PKR 45,000 to 60,000 per month"></label><label class="f">Closing date <small>(optional)</small><input id="jv" type="date" value="${esc(j.validThrough)}"></label></div>
+    <label class="f">Description<textarea id="jd" rows="7" placeholder="Duties, shift, qualification (BSN or diploma), PNMC registration...">${esc(j.description)}</textarea></label>
+    <label class="check"><input type="checkbox" id="ja" ${j.active ? 'checked' : ''}> Show on the website</label>
+    <div class="actions"><button class="btn primary" id="jsave">Save opening</button>${i >= 0 ? '<button class="btn danger" id="jdel">Delete</button>' : ''}</div>`);
+    $('#jsave', d.el).onclick = guard(async () => {
+      const n = { ...j, title: $('#jt', d.el).value, city: $('#jc', d.el).value, type: $('#jy', d.el).value, salary: $('#js', d.el).value, validThrough: $('#jv', d.el).value, description: $('#jd', d.el).value, active: $('#ja', d.el).checked };
+      if (!n.title.trim()) throw new Error('Add a job title.');
+      if (i >= 0) jobs[i] = n; else jobs.unshift(n);
+      await saveAll(); d.close();
+    });
+    if (i >= 0) $('#jdel', d.el).onclick = guard(async () => { if (!confirm('Delete this opening?')) return; jobs.splice(i, 1); await saveAll(); d.close(); });
+  };
+  $('#jadd').onclick = () => editJob(-1);
+  draw();
+};
+
+// settings
+PAGES.settings = async (c) => {
+  const { defaults: D, value } = await api('/settings');
+  const V = value || D; const a = V.address || {};
+  c.innerHTML = `<div class="head"><div><h1>Site settings</h1><p>Contact details appear in the header, footer, contact page, Google business markup and the forms.</p></div><button class="btn primary" id="ssave">Save settings</button></div>
+  <div class="cards c11">
+  <div class="card"><h2>Contact details</h2><p class="sub">Forms send leads to this panel. When WhatsApp is set, visitors also get a WhatsApp button.</p>
+    <label class="f">Phone <small>(international format, e.g. +92 300 1234567)</small><input id="s_phone" value="${esc(V.phone)}"></label>
+    <label class="f">WhatsApp number <small>(digits only, e.g. 923001234567)</small><input id="s_whatsapp" value="${esc(V.whatsapp)}" inputmode="numeric"></label>
+    <label class="f">Email<input id="s_email" type="email" value="${esc(V.email)}"></label>
+    <label class="f">Opening hours <small>(one per line, e.g. Mo-Sa 09:00-18:00)</small><textarea id="s_hours" rows="3">${esc((V.openingHours || []).join('\n'))}</textarea></label>
+    <label class="f">Founded <small>(year, e.g. 2025)</small><input id="s_found" value="${esc(V.foundingDate)}"></label></div>
+  <div class="card"><h2>Office address</h2><p class="sub">Only fill this if you have a public office. It improves local search on Google Maps.</p>
+    <label class="f">Street<input id="s_street" value="${esc(a.street)}"></label>
+    <div class="grid2"><label class="f">City<input id="s_city" value="${esc(a.locality)}" placeholder="Islamabad"></label><label class="f">Province<input id="s_region" value="${esc(a.region)}" placeholder="Islamabad Capital Territory"></label></div>
+    <div class="grid3"><label class="f">Postal code<input id="s_zip" value="${esc(a.postalCode)}"></label><label class="f">Latitude<input id="s_lat" value="${esc(V.geo?.lat ?? '')}" placeholder="33.6844"></label><label class="f">Longitude<input id="s_lng" value="${esc(V.geo?.lng ?? '')}" placeholder="73.0479"></label></div></div>
+  <div class="card"><h2>Social profiles</h2><p class="sub">Facebook, Instagram, LinkedIn, YouTube, Google Business Profile links. One per line.</p><textarea id="s_same" rows="6">${esc((V.sameAs || []).join('\n'))}</textarea></div>
+  <div class="card"><h2>Search engine verification</h2><p class="sub">Paste only the code value from the meta tag.</p>
+    <label class="f">Google Search Console<input id="s_g" value="${esc(V.verification?.google)}"></label>
+    <label class="f">Bing Webmaster<input id="s_b" value="${esc(V.verification?.bing)}"></label>
+    <label class="f">Yandex<input id="s_y" value="${esc(V.verification?.yandex)}"></label></div>
+  <div class="card"><h2>Announcement bar</h2><p class="sub">A short message shown at the top of every page, for example a holiday notice or an offer.</p>
+    <label class="check"><input type="checkbox" id="s_nen" ${V.notice?.enabled ? 'checked' : ''}> Show the announcement bar</label>
+    <label class="f">Message<input id="s_ntext" maxlength="200" value="${esc(V.notice?.text)}" placeholder="Now booking home nurses across Islamabad and Rawalpindi"></label>
+    <label class="f">Link <small>(optional, e.g. /care-packages/)</small><input id="s_nlink" value="${esc(V.notice?.link)}"></label></div>
+  </div>`;
+  const g = (id) => $('#' + id, c).value.trim();
+  $('#ssave').onclick = guard(async () => {
+    const lines = (id) => g(id).split('\n').map((x) => x.trim()).filter(Boolean);
+    const body = { phone: g('s_phone'), whatsapp: g('s_whatsapp'), email: g('s_email'), openingHours: lines('s_hours'), foundingDate: g('s_found'), address: { street: g('s_street'), locality: g('s_city'), region: g('s_region'), postalCode: g('s_zip') }, geo: g('s_lat') && g('s_lng') ? { lat: g('s_lat'), lng: g('s_lng') } : null, sameAs: lines('s_same'), verification: { google: g('s_g'), bing: g('s_b'), yandex: g('s_y') }, notice: { enabled: $('#s_nen', c).checked, text: g('s_ntext'), link: g('s_nlink') } };
+    if (body.email && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(body.email)) throw new Error('The email address looks wrong.');
+    const bad = body.sameAs.find((u) => !/^https?:\/\//.test(u)); if (bad) throw new Error('Social links must start with https:// (' + bad + ')');
+    await api('/settings', { method: 'PUT', body }); afterSave('Settings saved');
+  });
+};
+
+// founder
+PAGES.founder = async (c) => {
+  const { defaults: D, value } = await api('/ceo');
+  const V = { ...D, ...(value || {}) };
+  const fld = (k, label, ta) => `<label class="f">${label}${ta ? `<textarea id="c_${k}" rows="5">${esc(V[k])}</textarea>` : `<input id="c_${k}" value="${esc(V[k])}">`}</label>`;
+  c.innerHTML = `<div class="head"><div><h1>Founder profile</h1><p>The page at <a href="/about/ceo/" target="_blank" rel="noopener">/about/ceo/</a> and the leadership box on the About page.</p></div><button class="btn primary" id="csave">Save profile</button></div>
+  <div class="cards c2"><div class="card">${fld('name', 'Full name')}<div class="grid2">${fld('short', 'Short name')}${fld('role', 'Role')}</div>${fld('location', 'Location')}${fld('answer', 'Short answer (who is he)', true)}${fld('intro', 'Introduction', true)}<div class="grid3">${fld('linkedin', 'LinkedIn URL')}${fld('instagram', 'Instagram URL')}${fld('website', 'Website URL')}</div></div>
+  <div class="card"><h2>Photo</h2><p class="sub">A square photo works best (at least 600 x 600).</p><div id="cph"></div><input type="hidden" id="c_photo" value="${esc(V.photo && V.photo.startsWith('/media/') ? V.photo : '')}"><div class="actions"><button class="btn" id="cpick">Choose from media</button><button class="btn danger" id="cnone">Remove photo</button></div></div></div>`;
+  const showPh = () => { const v = $('#c_photo').value; $('#cph').innerHTML = v ? `<img class="photo-pre" src="${esc(v)}" alt="Founder photo">` : '<div class="photo-pre"></div><p class="sub">No photo. Initials are shown instead.</p>'; };
+  showPh();
+  $('#cpick').onclick = () => pickMedia((url) => { $('#c_photo').value = url; showPh(); });
+  $('#cnone').onclick = () => { $('#c_photo').value = ''; showPh(); };
+  $('#csave').onclick = guard(async () => {
+    const body = {}; for (const k of ['name', 'short', 'role', 'location', 'answer', 'intro', 'linkedin', 'instagram', 'website', 'photo']) body[k] = $('#c_' + k).value.trim();
+    await api('/ceo', { method: 'PUT', body }); afterSave('Profile saved');
+  });
+};
+
+// media
+const kb = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB');
+async function uploadFiles(files) {
+  for (const f of files) {
+    if (f.size > 8 * 1048576) { toast(f.name + ' is larger than 8 MB', true); continue; }
+    await api('/media', { method: 'POST', raw: true, body: f, headers: { 'Content-Type': 'application/octet-stream', 'X-Filename': encodeURIComponent(f.name) } });
+  }
+}
+PAGES.media = async (c) => {
+  const { media } = await api('/media');
+  c.innerHTML = `<div class="head"><div><h1>Media library</h1><p>Upload photos (WEBP, PNG, JPG) or PDF files up to 8 MB. Use them for the founder photo or link to them from page sections.</p></div></div>
+  <label class="drop" id="drop"><input type="file" id="mf" multiple accept=".webp,.png,.jpg,.jpeg,.pdf" hidden><b>Click to upload</b> or drag files here</label>
+  <div class="media">${media.map((m) => `<div class="mitem"><div class="th">${m.name.endsWith('.pdf') ? '<b>PDF</b>' : `<img src="${esc(m.url)}" alt="" loading="lazy">`}</div><div class="mi"><span class="nm" title="${esc(m.name)}">${esc(m.name)}</span><small>${kb(m.size)}</small><div class="actions"><button class="btn sm" data-copy="${esc(m.url)}">Copy link</button><button class="btn sm danger" data-del="${esc(m.name)}">Delete</button></div></div></div>`).join('') || '<p class="empty">No files yet.</p>'}</div>`;
+  const up = guard(async (files) => { await uploadFiles(files); toast('Uploaded'); PAGES.media(c); });
+  $('#mf').onchange = (e) => up([...e.target.files]);
+  const dp = $('#drop');
+  dp.ondragover = (e) => { e.preventDefault(); dp.classList.add('over'); }; dp.ondragleave = () => dp.classList.remove('over');
+  dp.ondrop = (e) => { e.preventDefault(); dp.classList.remove('over'); up([...e.dataTransfer.files]); };
+  c.onclick = guard(async (e) => {
+    const cp = e.target.closest('[data-copy]'); if (cp) { await navigator.clipboard.writeText(location.origin + cp.dataset.copy); toast('Link copied'); }
+    const dl = e.target.closest('[data-del]'); if (dl && confirm('Delete ' + dl.dataset.del + '? Pages that use it will show a broken image.')) { await api('/media/' + dl.dataset.del, { method: 'DELETE' }); PAGES.media(c); }
+  });
+};
+async function pickMedia(cb) {
+  const { media } = await api('/media'); const imgs = media.filter((m) => !m.name.endsWith('.pdf'));
+  const d = drawer(`<div class="dh"><h2>Choose a photo</h2><button class="btn sm" data-close>Close</button></div><label class="drop" id="pdrop"><input type="file" id="pf" accept=".webp,.png,.jpg,.jpeg" hidden><b>Upload a new photo</b></label><div class="media">${imgs.map((m) => `<div class="mitem pick" data-url="${esc(m.url)}"><div class="th"><img src="${esc(m.url)}" alt=""></div><div class="mi"><span class="nm">${esc(m.name)}</span></div></div>`).join('') || '<p class="empty">No photos yet. Upload one above.</p>'}</div>`);
+  $('#pf', d.el).onchange = guard(async (e) => { await uploadFiles([...e.target.files]); d.close(); pickMedia(cb); });
+  $$('.pick', d.el).forEach((m) => (m.onclick = () => { cb(m.dataset.url); d.close(); }));
+}
+
+// publish
+PAGES.publish = async (c) => {
+  c.innerHTML = `<div class="head"><div><h1>Publish</h1><p>Your saved changes go live when you publish. The website is rebuilt in about 1 to 3 minutes, with all SEO data and the sitemap updated.</p></div><button class="btn primary" id="pnow">${ic('rocket')} Publish changes now</button></div>
+  <div class="cards c2"><div class="card"><h2>Last publish log</h2><pre class="log" id="publog">Loading...</pre></div><div class="card"><h2>Status</h2><div id="pinfo"></div></div></div>`;
+  $('#pnow').onclick = guard(publishNow);
+  renderPublishInfo(await api('/publish'));
+};
+function renderPublishInfo(p) {
+  const s = (t) => (t ? dt(t * 1000) : '-');
+  $('#publog').textContent = p.log || 'No publish yet.';
+  $('#pinfo').innerHTML = `<dl class="kv"><dt>State</dt><dd>${p.queued ? 'Waiting to start' : p.state === 'running' ? 'Publishing now' : p.state === 'done' ? 'Done' : p.state === 'failed' ? 'Failed (see log)' : 'Never published'}</dd><dt>Started</dt><dd>${s(p.started)}</dd><dt>Finished</dt><dd>${s(p.finished)}</dd><dt>Unpublished changes</dt><dd>${p.dirty ? 'Yes, saved ' + ago(p.dirtyAt) : 'No'}</dd></dl>`;
+}
+
+// team & account
+PAGES.team = async (c) => {
+  const { users, me, role } = await api('/users');
+  c.innerHTML = `<div class="head"><div><h1>Team & account</h1><p>Change your password and give your staff their own login.</p></div></div>
+  <div class="cards c11"><form class="card" id="pwf"><h2>Change your password</h2><p class="sub">Signed in as <b>${esc(me)}</b> (${esc(role)}).</p><label class="f">Current password<input type="password" name="current" required autocomplete="current-password"></label><label class="f">New password <small>(10+ characters)</small><input type="password" name="password" required minlength="10" autocomplete="new-password"></label><button class="btn primary">Update password</button></form>
+  <div class="card"><h2>Team members</h2><p class="sub">Editors can do everything except manage the team.</p><div class="tablewrap"><table><thead><tr><th>Username</th><th>Role</th><th>Added</th><th></th></tr></thead><tbody>${users.map((u) => `<tr><td><b>${esc(u.username)}</b></td><td>${esc(u.role)}</td><td>${u.created ? new Date(u.created).toLocaleDateString('en-GB') : ''}</td><td>${role === 'owner' && u.username !== me ? `<button class="btn sm danger" data-rm="${esc(u.username)}">Remove</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
+  ${role === 'owner' ? `<br><form id="uf"><h3>Add a team member</h3><br><div class="grid2"><label class="f">Username<input name="username" required minlength="3" autocomplete="off"></label><label class="f">Role<select name="role"><option value="editor">Editor</option><option value="owner">Owner</option></select></label></div><label class="f">Temporary password <small>(10+ characters)</small><input name="password" type="password" required minlength="10" autocomplete="new-password"></label><button class="btn">Add member</button></form>` : ''}</div></div>
+  <br><div class="card"><h2>Activity log</h2><p class="sub">Last changes made in this panel</p><ul class="feed" id="feed"></ul></div>`;
+  $('#pwf').onsubmit = guard(async (e) => { e.preventDefault(); await api('/password', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) }); e.target.reset(); toast('Password updated'); });
+  if ($('#uf')) $('#uf').onsubmit = guard(async (e) => { e.preventDefault(); await api('/users', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) }); toast('Member added'); PAGES.team(c); });
+  c.onclick = guard(async (e) => { const b = e.target.closest('[data-rm]'); if (b && confirm('Remove ' + b.dataset.rm + '?')) { await api('/users', { method: 'DELETE', body: { username: b.dataset.rm } }); PAGES.team(c); } });
+  const { activity } = await api('/activity');
+  $('#feed').innerHTML = activity.slice(0, 40).map((a) => `<li><span>${esc(a.action)} <small>by ${esc(a.user)}</small></span><span>${dt(a.at)}</span></li>`).join('') || '<li>No activity yet</li>';
+};
+
+boot();
