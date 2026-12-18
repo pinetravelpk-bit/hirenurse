@@ -1,5 +1,5 @@
 // HireNurse.pk admin panel server. Plain Node, no packages.
-// Runs on the VPS behind nginx (127.0.0.1:3101), serves /admin, /api and /media.
+// Runs on the VPS behind nginx (unix socket HN_SOCKET, or HN_PORT for local testing), serves /admin, /api and /media.
 // Data lives in HN_DATA (default /var/lib/hirenurse), outside the git checkout.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -396,5 +396,9 @@ const server = http.createServer(async (req, res) => {
     if (!(e.code >= 400 && e.code < 500)) console.error(e);
   }
 });
-server.listen(PORT, HOST, () => { console.log(`HireNurse admin on http://${HOST}:${PORT}`); loadDefaults(); });
+const SOCK = process.env.HN_SOCKET;
+if (SOCK) {
+  try { fs.unlinkSync(SOCK); } catch {}
+  server.listen(SOCK, () => { fs.chmodSync(SOCK, 0o666); console.log('HireNurse admin on ' + SOCK); loadDefaults(); });
+} else server.listen(PORT, HOST, () => { console.log(`HireNurse admin on http://${HOST}:${PORT}`); loadDefaults(); });
 process.on('SIGTERM', () => { if (hitsDirty) writeJson('hits.json', hits); process.exit(0); });

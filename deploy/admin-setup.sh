@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs or updates the HireNurse admin panel on the server. Safe to re-run; called by update.sh.
 #  - system user hnadmin, data folder /var/lib/hirenurse (kept outside the git checkout)
-#  - systemd: hirenurse-admin (Node server on 127.0.0.1:3101) and a publish trigger
+#  - systemd: hirenurse-admin (Node server on a unix socket) and a publish trigger
 #  - nginx: /admin, /api/ and /media/ are passed to the admin server
 main() {
   set -euo pipefail
@@ -32,7 +32,9 @@ After=network.target
 User=hnadmin
 Group=hnadmin
 Environment=HN_DATA=$DATA
-Environment=HN_PORT=3101
+Environment=HN_SOCKET=/run/hirenurse-admin/admin.sock
+RuntimeDirectory=hirenurse-admin
+RuntimeDirectoryMode=0755
 ExecStart=$NODE $APP_DIR/admin/server.mjs
 Restart=always
 RestartSec=3
@@ -81,7 +83,7 @@ UNIT
   put "$SNIP" <<'NGX'
 # HireNurse.pk admin panel and API (managed by deploy/admin-setup.sh)
 location ^~ /admin {
-    proxy_pass http://127.0.0.1:3101;
+    proxy_pass http://unix:/run/hirenurse-admin/admin.sock;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-Proto $scheme;
@@ -89,13 +91,13 @@ location ^~ /admin {
 }
 location ^~ /api/ {
     client_max_body_size 9m;
-    proxy_pass http://127.0.0.1:3101;
+    proxy_pass http://unix:/run/hirenurse-admin/admin.sock;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-Proto $scheme;
 }
 location ^~ /media/ {
-    proxy_pass http://127.0.0.1:3101;
+    proxy_pass http://unix:/run/hirenurse-admin/admin.sock;
     proxy_set_header Host $host;
 }
 NGX
