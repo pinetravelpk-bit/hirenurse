@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import tls from 'node:tls';
 import { execFile, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -34,6 +35,55 @@ setInterval(() => { if (hitsDirty) { writeJson('hits.json', hits); hitsDirty = f
 
 const log = (user, action) => { activity.unshift({ at: Date.now(), user, action }); activity = activity.slice(0, 300); writeJson('activity.json', activity); };
 const markDirty = (user, action) => { metaState.dirtyAt = Date.now(); writeJson('meta.json', metaState); log(user, action); };
+
+// ---------- one-time owner bootstrap ----------
+// While the server has no users, deploy/owner-bootstrap.json (username + scrypt hash only) creates the owner.
+// The account is flagged so the panel forces a password change at first sign-in.
+if (!users.length) {
+  try {
+    const b = JSON.parse(fs.readFileSync(path.join(APP, 'deploy', 'owner-bootstrap.json'), 'utf8'));
+    if (b.username && /^[a-f0-9]{32}$/.test(b.salt) && /^[a-f0-9]{128}$/.test(b.hash)) {
+      users = [{ username: String(b.username).toLowerCase(), role: 'owner', salt: b.salt, hash: b.hash, created: Date.now(), mustChange: true }];
+      writeJson('users.json', users);
+      try { fs.unlinkSync(file('SETUP-CODE.txt')); } catch {}
+      log(users[0].username, 'Owner account created from the deploy bootstrap');
+    }
+  } catch {}
+}
+
+// ---------- email (SMTP over TLS, usually port 465) ----------
+const BASE = process.env.HN_BASE || 'https://hirenurse.pk';
+const EMAIL_RE = /^[^\s@<>"(),;:]+@[^\s@<>"(),;:]+\.[a-z]{2,}$/i;
+const mailCfg = () => readJson('mail.json', null);
+const mailReady = () => { const c = mailCfg(); return !!(c && c.host && c.user && c.pass); };
+async function sendMail(to, subject, text) {
+  const c = mailCfg();
+  if (!mailReady()) throw new Error('Email sending is not set up yet.');
+  if (!EMAIL_RE.test(to)) throw new Error('Invalid email address.');
+  const from = c.from || c.user;
+  const sock = await new Promise((resolve, reject) => { const s = tls.connect({ host: c.host, port: +c.port || 465, servername: c.host }, () => resolve(s)); s.once('error', reject); });
+  sock.setEncoding('utf8'); sock.setTimeout(20000, () => sock.destroy(new Error('The email server did not answer.')));
+  let buf = ''; const waiters = [];
+  const pump = () => { let i; while (waiters.length && (i = buf.search(/^\d{3} [^\n]*\n/m)) !== -1) { const end = buf.indexOf('\n', i) + 1; const reply = buf.slice(0, end); buf = buf.slice(end); waiters.shift().resolve(reply); } };
+  sock.on('data', (d) => { buf += d; pump(); });
+  sock.on('error', (e) => { while (waiters.length) waiters.shift().reject(e); });
+  sock.on('close', () => { while (waiters.length) waiters.shift().reject(new Error('The email server closed the connection.')); });
+  const read = () => new Promise((resolve, reject) => { waiters.push({ resolve, reject }); pump(); });
+  const step = async (line, want) => {
+    if (line != null) sock.write(line + '\r\n');
+    const r = await read(); const last = r.trimEnd().split('\n').pop();
+    if (!want.includes(+last.slice(0, 3))) throw new Error('Email server said: ' + last.slice(0, 200));
+  };
+  try {
+    await step(null, [220]); await step('EHLO hirenurse.pk', [250]);
+    await step('AUTH LOGIN', [334]); await step(Buffer.from(c.user).toString('base64'), [334]); await step(Buffer.from(c.pass).toString('base64'), [235]);
+    await step(`MAIL FROM:<${from}>`, [250]); await step(`RCPT TO:<${to}>`, [250, 251]); await step('DATA', [354]);
+    const body = text.replace(/\r?\n/g, '\r\n').replace(/^\./gm, '..');
+    await step([`From: HireNurse.pk Admin <${from}>`, `To: <${to}>`, `Subject: ${subject}`, `Date: ${new Date().toUTCString()}`, `Message-ID: <${crypto.randomBytes(12).toString('hex')}@hirenurse.pk>`, 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: 8bit', '', body, '.'].join('\r\n'), [250]);
+    sock.write('QUIT\r\n');
+  } finally { sock.end(); }
+}
+const sha = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
 
 // ---------- defaults (code values, no overrides) ----------
 let defaults = null; let defaultsAt = 0;
@@ -248,7 +298,7 @@ async function admin(req, res, url) {
   const M = req.method;
   if (M !== 'GET' && M !== 'HEAD' && req.headers['x-hn'] !== '1') return send(res, 403, { error: 'Missing header' });
 
-  if (route === '/state') { const u = sessionUser(req); return send(res, 200, { setup: users.length === 0, user: u ? { username: u.username, role: u.role } : null }); }
+  if (route === '/state') { const u = sessionUser(req); return send(res, 200, { setup: users.length === 0, user: u ? { username: u.username, role: u.role, mustChange: !!u.mustChange, email: u.email || '' } : null }); }
   if (route === '/setup' && M === 'POST') {
     if (users.length) return send(res, 400, { error: 'Already set up' });
     if (limited('setup:' + ipOf(req), 5, 15 * 60e3)) return send(res, 429, { error: 'Too many tries. Wait 15 minutes.' });
@@ -267,6 +317,30 @@ async function admin(req, res, url) {
     const u = users.find((x) => x.username === str(b.username, 40).toLowerCase());
     if (!u || !checkPw(u, String(b.password || ''))) return send(res, 401, { error: 'Wrong username or password.' });
     buckets.delete('login:' + ip); log(u.username, 'Signed in');
+    return send(res, 200, { ok: true }, { 'Set-Cookie': newSession(u.username) });
+  }
+  if (route === '/forgot' && M === 'POST') {
+    if (limited('forgot:' + ipOf(req), 5, 15 * 60e3)) return send(res, 429, { error: 'Too many tries. Wait 15 minutes.' });
+    if (!mailReady()) return send(res, 200, { ok: true, message: 'Email reset is not set up yet. Ask the panel owner for help.' });
+    const b = await readJsonBody(req); const who = str(b.login, 120).toLowerCase();
+    const u = who && users.find((x) => x.username === who || (x.email && x.email.toLowerCase() === who));
+    if (u && u.email) {
+      const token = crypto.randomBytes(32).toString('hex');
+      u.reset = { h: sha(token), exp: Date.now() + 30 * 60e3 }; writeJson('users.json', users);
+      sendMail(u.email, 'Reset your HireNurse.pk admin password', `Hello ${u.username},\n\nSomeone asked to reset the password for your HireNurse.pk admin login. If it was you, open this link within 30 minutes and choose a new password:\n\n${BASE}/admin/#/reset/${token}\n\nIf you did not ask for this, ignore this email; your password stays the same.\n`)
+        .then(() => log(u.username, 'Password reset email sent'), (e) => log(u.username, 'Password reset email failed: ' + String(e.message).slice(0, 120)));
+    }
+    return send(res, 200, { ok: true, message: 'If that login has an email address, a reset link is on its way. Check your inbox and spam folder.' });
+  }
+  if (route === '/reset' && M === 'POST') {
+    if (limited('reset:' + ipOf(req), 10, 15 * 60e3)) return send(res, 429, { error: 'Too many tries. Wait 15 minutes.' });
+    const b = await readJsonBody(req); const h = sha(str(b.token, 100));
+    const u = users.find((x) => x.reset && x.reset.exp > Date.now() && crypto.timingSafeEqual(Buffer.from(x.reset.h), Buffer.from(h)));
+    if (!u) return send(res, 400, { error: 'This reset link is invalid or has expired. Ask for a new one.' });
+    if (String(b.password || '').length < 10) return send(res, 400, { error: 'New password needs 10+ characters.' });
+    Object.assign(u, hashPw(String(b.password))); delete u.reset; delete u.mustChange; writeJson('users.json', users);
+    for (const [k, v] of Object.entries(sessions)) if (v.user === u.username) delete sessions[k];
+    writeJson('sessions.json', sessions); log(u.username, 'Reset password by email');
     return send(res, 200, { ok: true }, { 'Set-Cookie': newSession(u.username) });
   }
   if (route === '/logout' && M === 'POST') { const sid = cookies(req).hn_admin; if (sid) { delete sessions[sid]; writeJson('sessions.json', sessions); } return send(res, 200, { ok: true }, { 'Set-Cookie': `hn_admin=; HttpOnly${SECURE}; SameSite=Strict; Path=/; Max-Age=0` }); }
@@ -345,19 +419,44 @@ async function admin(req, res, url) {
     const b = await readJsonBody(req);
     if (!checkPw(user, String(b.current || ''))) return send(res, 400, { error: 'Current password is wrong.' });
     if (String(b.password || '').length < 10) return send(res, 400, { error: 'New password needs 10+ characters.' });
-    Object.assign(user, hashPw(String(b.password))); writeJson('users.json', users);
+    Object.assign(user, hashPw(String(b.password))); delete user.mustChange; writeJson('users.json', users);
     for (const [k, v] of Object.entries(sessions)) if (v.user === U && k !== cookies(req).hn_admin) delete sessions[k];
     writeJson('sessions.json', sessions); log(U, 'Changed password'); return send(res, 200, { ok: true });
   }
+  if (route === '/account' && M === 'POST') {
+    const b = await readJsonBody(req); const email = str(b.email, 120).trim();
+    if (email && !EMAIL_RE.test(email)) return send(res, 400, { error: 'That email address does not look right.' });
+    if (email) user.email = email; else delete user.email;
+    writeJson('users.json', users); log(U, email ? 'Set the password reset email' : 'Removed the password reset email'); return send(res, 200, { ok: true, email: user.email || '' });
+  }
+  if (route === '/mail' || route === '/mail/test') {
+    if (!roleOk(user, 'owner')) return send(res, 403, { error: 'Only the owner can change email sending.' });
+    if (route === '/mail/test' && M === 'POST') {
+      if (!user.email) return send(res, 400, { error: 'Add your own email address first.' });
+      try { await sendMail(user.email, 'HireNurse.pk admin test email', 'This is a test from the HireNurse.pk admin panel. Email sending works, so password reset links will reach you.\n'); }
+      catch (e) { return send(res, 400, { error: String(e.message).slice(0, 240) }); }
+      log(U, 'Sent a test email'); return send(res, 200, { ok: true });
+    }
+    const cur = mailCfg() || {};
+    if (M === 'PUT') {
+      const b = await readJsonBody(req);
+      const v = { host: str(b.host, 120).replace(/[^a-z0-9.-]/gi, ''), port: Math.min(65535, Math.max(1, parseInt(b.port, 10) || 465)), user: str(b.user, 120).trim(), from: str(b.from, 120).trim(), pass: String(b.pass || '') ? String(b.pass).slice(0, 200) : cur.pass || '' };
+      if (v.from && !EMAIL_RE.test(v.from)) return send(res, 400, { error: 'The "from" address does not look right.' });
+      writeJson('mail.json', v); try { fs.chmodSync(file('mail.json'), 0o600); } catch {}
+      log(U, 'Updated email sending settings');
+    }
+    const m2 = mailCfg() || {}; return send(res, 200, { host: m2.host || '', port: m2.port || 465, user: m2.user || '', from: m2.from || '', hasPass: !!m2.pass });
+  }
   if (route === '/users') {
-    if (M === 'GET') return send(res, 200, { users: users.map((u) => ({ username: u.username, role: u.role, created: u.created })), me: U, role: user.role });
+    if (M === 'GET') return send(res, 200, { users: users.map((u) => ({ username: u.username, role: u.role, created: u.created, email: u.email || '' })), me: U, role: user.role });
     if (!roleOk(user, 'owner')) return send(res, 403, { error: 'Only the owner can manage the team.' });
     const b = await readJsonBody(req);
     if (M === 'POST') {
       const username = str(b.username, 40).toLowerCase().replace(/[^a-z0-9._-]/g, '');
       if (username.length < 3 || String(b.password || '').length < 10) return send(res, 400, { error: 'Username needs 3+ characters and password 10+ characters.' });
       if (users.some((u) => u.username === username)) return send(res, 400, { error: 'That username exists.' });
-      users.push({ username, role: b.role === 'owner' ? 'owner' : 'editor', ...hashPw(String(b.password)), created: Date.now() }); writeJson('users.json', users); log(U, 'Added team member ' + username); return send(res, 200, { ok: true });
+      const em = str(b.email, 120).trim(); if (em && !EMAIL_RE.test(em)) return send(res, 400, { error: 'That email address does not look right.' });
+      users.push({ username, role: b.role === 'owner' ? 'owner' : 'editor', ...hashPw(String(b.password)), created: Date.now(), mustChange: true, ...(em ? { email: em } : {}) }); writeJson('users.json', users); log(U, 'Added team member ' + username); return send(res, 200, { ok: true });
     }
     if (M === 'DELETE') {
       if (b.username === U) return send(res, 400, { error: 'You cannot remove yourself.' });

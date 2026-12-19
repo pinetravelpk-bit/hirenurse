@@ -55,7 +55,9 @@ const route = () => (location.hash.slice(2) || 'dashboard').split('/')[0];
 window.addEventListener('hashchange', () => state.user && renderPage());
 
 async function boot() {
-  try { const s = await api('/state'); if (s.user) { state.user = s.user.username; state.role = s.user.role; renderShell(); } else renderAuth(s.setup); }
+  const rm = location.hash.match(/^#\/reset\/([a-f0-9]{64})$/);
+  if (rm) return renderReset(rm[1]);
+  try { const s = await api('/state'); if (s.user) enter(s.user); else renderAuth(s.setup); }
   catch (e) { $('#app').innerHTML = `<div class="boot"><p>Could not reach the admin server. ${esc(e.message)}</p></div>`; }
 }
 
@@ -66,11 +68,54 @@ function renderAuth(setup) {
   <label>Setup code<input name="code" required autocomplete="off"></label>` : '<p>Sign in to manage the website.</p>'}
   <label>Username<input name="username" required autocomplete="username" minlength="3"></label>
   <label>Password${setup ? ' (10+ characters)' : ''}<input name="password" type="password" required autocomplete="${setup ? 'new-password' : 'current-password'}" minlength="${setup ? 10 : 1}"></label>
-  <div class="err" id="autherr"></div><button class="btn primary block">${setup ? 'Create owner account' : 'Sign in'}</button></form></div>`;
+  <div class="err" id="autherr"></div><button class="btn primary block">${setup ? 'Create owner account' : 'Sign in'}</button>${setup ? '' : '<p><a href="#" id="forgot">Forgot password?</a></p>'}</form></div>`;
   $('#authf').addEventListener('submit', async (e) => {
     e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
-    try { await api(setup ? '/setup' : '/login', { method: 'POST', body: fd }); const s = await api('/state'); state.user = s.user.username; state.role = s.user.role; renderShell(); }
+    try { await api(setup ? '/setup' : '/login', { method: 'POST', body: fd }); const s = await api('/state'); enter(s.user); }
     catch (err) { $('#autherr').textContent = err.message; }
+  });
+  if ($('#forgot')) $('#forgot').onclick = (e) => { e.preventDefault(); renderForgot(); };
+}
+// signed in: force a new password first when the account still has a temporary one
+function enter(u) {
+  state.user = u.username; state.role = u.role;
+  if (!u.mustChange) return renderShell();
+  $('#app').className = '';
+  $('#app').innerHTML = `<div class="auth"><form class="auth-card" id="mcf"><div class="boot-logo">HireNurse<span>.pk</span></div>
+  <p><b>Choose your own password.</b> You signed in with a temporary password. Set a new one to continue.</p>
+  <label>Temporary password<input name="current" type="password" required autocomplete="current-password"></label>
+  <label>New password (10+ characters)<input name="password" type="password" required minlength="10" autocomplete="new-password"></label>
+  <label>Email for password reset (optional)<input name="email" type="email" autocomplete="email" value="${esc(u.email || '')}"></label>
+  <div class="err" id="mcerr"></div><button class="btn primary block">Save and continue</button></form></div>`;
+  $('#mcf').addEventListener('submit', async (e) => {
+    e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
+    try { await api('/password', { method: 'POST', body: { current: fd.current, password: fd.password } }); if (fd.email) await api('/account', { method: 'POST', body: { email: fd.email } }); toast('Password saved'); renderShell(); }
+    catch (err) { $('#mcerr').textContent = err.message; }
+  });
+}
+function renderForgot() {
+  $('#app').className = '';
+  $('#app').innerHTML = `<div class="auth"><form class="auth-card" id="fgf"><div class="boot-logo">HireNurse<span>.pk</span></div>
+  <p><b>Forgot your password?</b> Enter your username or the email saved on your login. We will email you a reset link that works for 30 minutes.</p>
+  <label>Username or email<input name="login" required autocomplete="username"></label>
+  <div class="err" id="fgerr"></div><p id="fgok" hidden></p><button class="btn primary block">Send reset link</button><p><a href="#" id="back">Back to sign in</a></p></form></div>`;
+  $('#back').onclick = (e) => { e.preventDefault(); renderAuth(false); };
+  $('#fgf').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try { const r = await api('/forgot', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) }); $('#fgerr').textContent = ''; $('#fgok').hidden = false; $('#fgok').textContent = r.message; }
+    catch (err) { $('#fgerr').textContent = err.message; }
+  });
+}
+function renderReset(token) {
+  $('#app').className = '';
+  $('#app').innerHTML = `<div class="auth"><form class="auth-card" id="rsf"><div class="boot-logo">HireNurse<span>.pk</span></div>
+  <p><b>Set a new password</b> for your admin login.</p>
+  <label>New password (10+ characters)<input name="password" type="password" required minlength="10" autocomplete="new-password"></label>
+  <div class="err" id="rserr"></div><button class="btn primary block">Save new password</button></form></div>`;
+  $('#rsf').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try { await api('/reset', { method: 'POST', body: { token, password: new FormData(e.target).get('password') } }); history.replaceState(null, '', '#/dashboard'); const s = await api('/state'); toast('Password changed'); enter(s.user); }
+    catch (err) { $('#rserr').textContent = err.message; }
   });
 }
 
@@ -426,10 +471,20 @@ PAGES.team = async (c) => {
   const { users, me, role } = await api('/users');
   c.innerHTML = `<div class="head"><div><h1>Team & account</h1><p>Change your password and give your staff their own login.</p></div></div>
   <div class="cards c11"><form class="card" id="pwf"><h2>Change your password</h2><p class="sub">Signed in as <b>${esc(me)}</b> (${esc(role)}).</p><label class="f">Current password<input type="password" name="current" required autocomplete="current-password"></label><label class="f">New password <small>(10+ characters)</small><input type="password" name="password" required minlength="10" autocomplete="new-password"></label><button class="btn primary">Update password</button></form>
+  <form class="card" id="emf"><h2>Password reset email</h2><p class="sub">If you forget your password, a reset link is sent here.</p><label class="f">Your email<input type="email" name="email" value="${esc((users.find((u) => u.username === me) || {}).email || '')}" autocomplete="email"></label><button class="btn">Save email</button></form>
   <div class="card"><h2>Team members</h2><p class="sub">Editors can do everything except manage the team.</p><div class="tablewrap"><table><thead><tr><th>Username</th><th>Role</th><th>Added</th><th></th></tr></thead><tbody>${users.map((u) => `<tr><td><b>${esc(u.username)}</b></td><td>${esc(u.role)}</td><td>${u.created ? new Date(u.created).toLocaleDateString('en-GB') : ''}</td><td>${role === 'owner' && u.username !== me ? `<button class="btn sm danger" data-rm="${esc(u.username)}">Remove</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
-  ${role === 'owner' ? `<br><form id="uf"><h3>Add a team member</h3><br><div class="grid2"><label class="f">Username<input name="username" required minlength="3" autocomplete="off"></label><label class="f">Role<select name="role"><option value="editor">Editor</option><option value="owner">Owner</option></select></label></div><label class="f">Temporary password <small>(10+ characters)</small><input name="password" type="password" required minlength="10" autocomplete="new-password"></label><button class="btn">Add member</button></form>` : ''}</div></div>
+  ${role === 'owner' ? `<br><form id="uf"><h3>Add a team member</h3><br><div class="grid2"><label class="f">Username<input name="username" required minlength="3" autocomplete="off"></label><label class="f">Role<select name="role"><option value="editor">Editor</option><option value="owner">Owner</option></select></label></div><label class="f">Email <small>(optional, for password reset)</small><input name="email" type="email" autocomplete="off"></label><label class="f">Temporary password <small>(10+ characters, they must change it at first sign-in)</small><input name="password" type="password" required minlength="10" autocomplete="new-password"></label><button class="btn">Add member</button></form>` : ''}</div></div>
+  ${role === 'owner' ? `<br><form class="card" id="mlf"><h2>Email sending</h2><p class="sub">Needed for password reset emails. Use the SMTP details of a mailbox, for example a Hostinger email account (server smtp.hostinger.com, port 465) or Gmail with an app password (smtp.gmail.com, port 465).</p><div class="grid2"><label class="f">SMTP server<input name="host" placeholder="smtp.hostinger.com"></label><label class="f">Port<input name="port" type="number" placeholder="465"></label><label class="f">Mailbox login<input name="user" autocomplete="off"></label><label class="f">Mailbox password <small id="mlpass"></small><input name="pass" type="password" autocomplete="new-password"></label></div><label class="f">Send from <small>(optional, defaults to the mailbox login)</small><input name="from" type="email"></label><button class="btn primary">Save</button> <button class="btn" type="button" id="mltest">Send a test email to me</button></form>` : ''}
   <br><div class="card"><h2>Activity log</h2><p class="sub">Last changes made in this panel</p><ul class="feed" id="feed"></ul></div>`;
   $('#pwf').onsubmit = guard(async (e) => { e.preventDefault(); await api('/password', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) }); e.target.reset(); toast('Password updated'); });
+  $('#emf').onsubmit = guard(async (e) => { e.preventDefault(); await api('/account', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) }); toast('Email saved'); });
+  if ($('#mlf')) {
+    const f = $('#mlf'); const m = await api('/mail');
+    for (const k of ['host', 'port', 'user', 'from']) f.elements[k].value = m[k] || '';
+    $('#mlpass').textContent = m.hasPass ? '(saved; leave empty to keep it)' : '';
+    f.onsubmit = guard(async (e) => { e.preventDefault(); const r = await api('/mail', { method: 'PUT', body: Object.fromEntries(new FormData(f)) }); f.elements.pass.value = ''; $('#mlpass').textContent = r.hasPass ? '(saved; leave empty to keep it)' : ''; toast('Email settings saved'); });
+    $('#mltest').onclick = guard(async () => { await api('/mail/test', { method: 'POST', body: {} }); toast('Test email sent. Check your inbox.'); });
+  }
   if ($('#uf')) $('#uf').onsubmit = guard(async (e) => { e.preventDefault(); await api('/users', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) }); toast('Member added'); PAGES.team(c); });
   c.onclick = guard(async (e) => { const b = e.target.closest('[data-rm]'); if (b && confirm('Remove ' + b.dataset.rm + '?')) { await api('/users', { method: 'DELETE', body: { username: b.dataset.rm } }); PAGES.team(c); } });
   const { activity } = await api('/activity');

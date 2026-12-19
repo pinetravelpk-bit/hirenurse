@@ -1,0 +1,6 @@
+{
+  "note": "One-time owner login for the admin panel. Used only while the server has no users; the password must be changed at first sign-in.",
+  "username": "admin",
+  "salt": "1a082213f2eae3087b1f737eba428cb4",
+  "hash": "41c3efcf978c30114b8ca1255d3b3b4669962a1e554f17f6b81879ea87f77f319c1cd24a210498c035f71d7b3e90852161c37ea229b92f38b81e170d364d0d01"
+}
