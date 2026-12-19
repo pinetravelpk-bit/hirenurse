@@ -636,3 +636,14 @@ footer .footer-grid a{display:block}
 .opening{display:flex;gap:18px;align-items:center;justify-content:space-between;padding:20px 22px;border-radius:18px}
 .opening h3{margin:0 0 4px}.opening p{margin:.3em 0}.opening-meta{color:#5b6b7a;font-size:.92rem}
 @media(max-width:700px){.opening{flex-direction:column;align-items:flex-start}}
+.nurse-reg{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:700;font-size:13px;line-height:1.1;min-height:40px;padding:7px 14px;border-radius:999px;background:#fff3e2;color:#7a3c00;border:1px solid #efb15c;text-decoration:none}
+.nurse-reg .icon{width:16px;height:16px}
+.nurse-reg:hover,.nurse-reg:focus-visible{background:#ffe6c4;color:#5e2e00}
+@media(min-width:901px) and (max-width:1360px){.nav-call{display:none!important}}
+@media(max-width:900px){.nurse-reg{font-size:12px;min-height:36px;padding:6px 11px}.nurse-reg .icon{display:none}}
+@media(max-width:380px){.nurse-reg{font-size:11px;padding:5px 8px}}
+.top-nurse{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-weight:700;font-size:12px;padding:4px 12px;border-radius:999px;background:#ffd89a;color:#3d1f00;text-decoration:none}
+.top-nurse .icon{width:14px;height:14px}
+.top-nurse:hover,.top-nurse:focus-visible{background:#ffe7bf}
+@media(min-width:1051px){.nav-actions .nurse-reg{display:none}}
+@media(max-width:1050px){.top-nurse{display:none}}
