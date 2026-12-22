@@ -23,6 +23,7 @@ const ICONS = {
   team: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M16 4.5a3.5 3.5 0 0 1 0 7M18 13.5a6 6 0 0 1 4 6.5"/>',
   ext: '<path d="M14 3h7v7M10 14 21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/>',
   menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+  logs: '<path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
   out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
 };
 const ic = (n) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
@@ -49,7 +50,7 @@ const state = { user: null, role: '', dirty: false, newLeads: 0 };
 const NAV = [
   ['dashboard', 'Dashboard', 'dash'], ['leads', 'Leads inbox', 'inbox'], ['pages', 'Pages & SEO', 'pages'], ['prices', 'Prices', 'price'],
   ['jobs', 'Job openings', 'jobs'], ['settings', 'Site settings', 'cog'], ['founder', 'Founder profile', 'user'], ['media', 'Media library', 'image'],
-  ['publish', 'Publish', 'rocket'], ['team', 'Team & account', 'team'],
+  ['publish', 'Publish', 'rocket'], ['logs', 'Server logs', 'logs'], ['team', 'Team & account', 'team'],
 ];
 const route = () => (location.hash.slice(2) || 'dashboard').split('/')[0];
 window.addEventListener('hashchange', () => state.user && renderPage());
@@ -223,6 +224,51 @@ PAGES.dashboard = async (c) => {
 const leadName = (l) => l.fields.name || l.fields.organisation || l.fields.phone || l.fields.email || 'Unknown';
 const initials = (s) => String(s).split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
 const miniLead = (l) => `<li data-id="${esc(l.id)}"><span class="av">${esc(initials(leadName(l)))}</span><span class="who"><b>${esc(leadName(l))}</b><small>${esc(KIND[l.kind] || l.kind)}${l.fields.city ? ' · ' + esc(l.fields.city) : ''} · ${ago(l.at)}</small></span><span class="badge ${esc(l.status)}">${esc(l.status)}</span></li>`;
+
+// server logs (owner only)
+PAGES.logs = async (c) => {
+  const days = +(location.hash.split('/')[2] || 7);
+  if (state.role !== 'owner') { c.innerHTML = '<div class="head"><div><h1>Server logs</h1><p>Only the owner can see the server logs.</p></div></div>'; return; }
+  const o = await api('/logs?days=' + days);
+  const tabs = `<div class="tabs" id="lgtabs">${[[1, 'Today'], [7, '7 days'], [30, '30 days']].map(([d, t]) => `<button data-d="${d}" class="${d === days ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  const head = `<div class="head"><div><h1>Server logs</h1><p>What the web server for hirenurse.pk recorded: real visits, search and AI crawlers, missing pages and errors. Bots are counted separately and left out of visits.</p></div><button class="btn" id="lgre">Refresh</button></div>`;
+  if (!o.ok) {
+    c.innerHTML = head + `<div class="card"><h2>Logs are not available yet</h2><p class="sub">${o.reason === 'denied' ? 'The admin panel is not allowed to read the log folder.' : 'The log folder /var/log/nginx/hirenurse.pk does not exist yet.'} It is set up on the next deploy. To do it now, run this on the VPS:</p><pre class="logbox">sudo bash /opt/hirenurse/deploy/logs-setup.sh</pre></div>`;
+    $('#lgre').onclick = () => renderPage(); return;
+  }
+  const k = o.kpi; const per = days === 1 ? 'today' : `last ${days} days`;
+  const tbl = (rows, cols, empty) => rows.length ? `<div class="tablewrap"><table><thead><tr>${cols.map((x) => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v) => `<td>${esc(String(v))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<p class="empty">${empty}</p>`;
+  const box = (lines, empty) => lines && lines.length ? `<pre class="logbox">${esc(lines.join('\n'))}</pre>` : `<p class="empty">${empty}</p>`;
+  c.innerHTML = head + tabs + `
+  <div class="kpis">
+    <div class="kpi"><div class="label">Visitors</div><div class="val">${fmtN(k.visitors)}</div><div class="note">${fmtN(k.views)} page views, ${per}</div></div>
+    <div class="kpi"><div class="label">Crawler visits</div><div class="val">${fmtN(k.botHits)}</div><div class="note">Google, Bing, AI and other bots</div></div>
+    <div class="kpi"><div class="label">Missing pages (404)</div><div class="val">${fmtN(k.notFound)}</div><div class="note">Requests by people, ${per}</div></div>
+    <div class="kpi"><div class="label">Server errors (5xx)</div><div class="val">${fmtN(k.errors5)}</div><div class="note">${k.errors5 ? 'Check the error log below' : 'None, all good'}</div></div>
+  </div>
+  ${days > 1 ? `<div class="cards c11">
+    <div class="card"><h2>Page views per day</h2><p class="sub">Real visitors only, ${per}</p>${columnChart(o.series, 'views', 'page views')}</div>
+    <div class="card"><h2>Crawler visits per day</h2><p class="sub">Search engines and AI bots, ${per}</p>${columnChart(o.series, 'bots', 'crawler visits', 'alt')}</div>
+  </div><br>` : ''}
+  <div class="cards c3">
+    <div class="card"><h2>Top pages</h2><p class="sub">Most viewed by people, ${per}</p>${hbars(o.topPages, (x) => x, 'No visits recorded yet')}</div>
+    <div class="card"><h2>Search and AI crawlers</h2><p class="sub">Visits by bot, ${per}</p>${hbars(o.bots, (x) => x, 'No crawler visits yet')}</div>
+    <div class="card"><h2>Pages crawlers read most</h2><p class="sub">Google, Bing and AI bots, ${per}</p>${hbars(o.botPages, (x) => x, 'No crawler visits yet')}</div>
+  </div><br>
+  <div class="cards c3">
+    <div class="card"><h2>Missing pages (404)</h2><p class="sub">Links people opened that do not exist</p>${hbars(o.notFound, (x) => x, 'No missing pages. Good.')}</div>
+    <div class="card"><h2>Traffic sources</h2><p class="sub">Other websites that sent visitors</p>${hbars(o.refs, (x) => x, 'No referring sites yet')}</div>
+    <div class="card"><h2>Devices</h2><p class="sub">Page views by device</p>${hbars(o.devices, (x) => x, 'No visits recorded yet')}</div>
+  </div><br>
+  <div class="card"><h2>Latest visits</h2><p class="sub">Newest first. The last part of each IP address is hidden.</p>${tbl(o.recent, ['Time', 'Visitor', 'Page', 'Status', 'Device'], 'No visits recorded yet')}</div><br>
+  <div class="cards c2">
+    <div class="card"><h2>Web server errors</h2><p class="sub">Last 25 lines of the nginx error log</p>${box(o.errorLog, 'No errors logged. Good.')}</div>
+    <div class="card"><h2>Deploys</h2><p class="sub">Last 25 lines of the deploy log</p>${box(o.deployLog, 'The deploy log could not be read.')}</div>
+  </div>
+  <p class="sub logfoot">Read from ${o.files} log file${o.files === 1 ? '' : 's'}. Figures refresh every minute. Logs are kept 30 days.</p>`;
+  $('#lgre').onclick = () => renderPage();
+  $$('#lgtabs button').forEach((b) => (b.onclick = () => { location.hash = '#/logs/' + b.dataset.d; }));
+};
 
 // leads
 PAGES.leads = async (c) => {

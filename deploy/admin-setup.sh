@@ -31,6 +31,8 @@ After=network.target
 [Service]
 User=hnadmin
 Group=hnadmin
+# read the hirenurse.pk nginx logs for the Server logs page
+SupplementaryGroups=adm
 Environment=HN_DATA=$DATA
 Environment=HN_SOCKET=/run/hirenurse-admin/admin.sock
 RuntimeDirectory=hirenurse-admin

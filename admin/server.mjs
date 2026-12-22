@@ -9,6 +9,7 @@ import crypto from 'node:crypto';
 import tls from 'node:tls';
 import { execFile, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(HERE, '..');
@@ -252,6 +253,71 @@ function overview(user) {
   };
 }
 
+// ---------- server logs (nginx access/error logs written by deploy/logs-setup.sh) ----------
+const LOGDIR = process.env.HN_LOGDIR || '/var/log/nginx/hirenurse.pk';
+const DEPLOY_LOG = process.env.HN_DEPLOY_LOG || '/var/log/hirenurse-deploy.log';
+const MON = { Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12' };
+const LINE_RE = /^(\S+) \S+ \S+ \[(\d{2})\/(\w{3})\/(\d{4}):(\d{2}:\d{2}:\d{2}) ([+-]\d{4})\] "(\S+) (\S+)[^"]*" (\d{3}) (\d+|-) "([^"]*)" "([^"]*)"/;
+const ASSET_RE = /^\/(_next|images|icons|media|api|admin)\/|^\/admin$|\.(css|js|map|webp|png|jpe?g|gif|svg|ico|woff2?|ttf|json|txt|xml|webmanifest)$/i;
+const CRAWLERS = [['Googlebot', /Googlebot|Google-InspectionTool|AdsBot-Google/i], ['Bingbot', /bingbot/i], ['ChatGPT (GPTBot)', /GPTBot/i], ['ChatGPT search', /OAI-SearchBot|ChatGPT-User/i], ['Claude', /ClaudeBot|Claude-User|Claude-SearchBot/i], ['Perplexity', /PerplexityBot|Perplexity-User/i], ['Apple', /Applebot/i], ['Yandex', /YandexBot/i], ['DuckDuckGo', /DuckDuckBot/i], ['Facebook / WhatsApp preview', /facebookexternalhit|WhatsApp/i], ['Other bots', /bot|crawl|spider|slurp|curl|wget|python|go-http|headless/i]];
+const crawlerOf = (ua) => { for (const [n, re] of CRAWLERS) if (re.test(ua)) return n; return ''; };
+const maskIp = (ip) => ip.includes(':') ? ip.split(':').slice(0, 3).join(':') + ':…' : ip.replace(/\.\d+$/, '.x');
+const shortUa = (ua) => { const b = crawlerOf(ua); if (b) return b; const dev = /Mobile|Android|iPhone/i.test(ua) ? 'Phone' : /iPad|Tablet/i.test(ua) ? 'Tablet' : 'Computer'; const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Other'; return dev + ', ' + br; };
+const top = (m, n = 12) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
+const bump = (m, k, by = 1) => m.set(k, (m.get(k) || 0) + by);
+const tailLines = (f, n) => { try { const st = fs.statSync(f); const len = Math.min(st.size, 64 * 1024); const fd = fs.openSync(f, 'r'); const buf = Buffer.alloc(len); fs.readSync(fd, buf, 0, len, st.size - len); fs.closeSync(fd); return buf.toString('utf8').split('\n').filter(Boolean).slice(-n); } catch { return null; } };
+let logCache = { key: '', at: 0, data: null };
+function readLogs(days) {
+  if (!fs.existsSync(LOGDIR)) return { ok: false, reason: 'missing' };
+  let names; try { names = fs.readdirSync(LOGDIR); } catch { return { ok: false, reason: 'denied' }; }
+  const since = Date.now() - (days + 1) * 86400e3;
+  const files = names.filter((n) => /^access\.log(-\d{8}(\.gz)?|\.\d+(\.gz)?)?$/.test(n)).map((n) => path.join(LOGDIR, n)).filter((f) => { try { return fs.statSync(f).mtimeMs >= since; } catch { return false; } });
+  // nginx writes local server time, so days are counted in local time too
+  const ymd = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  // oldest file first and the live access.log last, so the newest visits are read last
+  const rank = (f) => { const b = path.basename(f); if (b === 'access.log') return '9'; const m = b.match(/-(\d{8})/); if (m) return '5' + m[1]; const n = b.match(/\.(\d+)/); return '1' + String(999 - (+n?.[1] || 0)).padStart(3, '0'); };
+  files.sort((x, y) => (rank(x) < rank(y) ? -1 : 1));
+  const cutDay = ymd(Date.now() - (days - 1) * 86400e3);
+  const series = new Map(); for (let i = days - 1; i >= 0; i--) series.set(ymd(Date.now() - i * 86400e3), { views: 0, ips: new Set(), bots: 0, nf: 0 });
+  const pages = new Map(), nf = new Map(), refs = new Map(), bots = new Map(), statuses = new Map(), devices = new Map(), botPages = new Map();
+  const ips = new Set(); let requests = 0, views = 0, errors5 = 0, notFound = 0, botHits = 0, readErr = 0; const recent = [];
+  for (const f of files) {
+    let text; try { const raw = fs.readFileSync(f); text = (f.endsWith('.gz') ? zlib.gunzipSync(raw) : raw).toString('utf8'); } catch { readErr++; continue; }
+    for (const line of text.split('\n')) {
+      const m = LINE_RE.exec(line); if (!m) continue;
+      const [, ip, dd, mon, yyyy, hms, , method, rawPath, st, , ref, ua] = m; const day = `${yyyy}-${MON[mon] || '01'}-${dd}`;
+      if (day < cutDay) continue;
+      const pathOnly = rawPath.split('?')[0]; const status = +st; const s = series.get(day);
+      requests++; bump(statuses, String(status)[0] + 'xx');
+      if (status >= 500) errors5++;
+      const bot = crawlerOf(ua);
+      if (bot) { botHits++; bump(bots, bot); if (s) s.bots++; if (bot !== 'Other bots' && status === 200 && !ASSET_RE.test(pathOnly)) bump(botPages, pathOnly); continue; }
+      if (status === 404) { notFound++; bump(nf, pathOnly); if (s) s.nf++; }
+      if (method !== 'GET' || status !== 200 || ASSET_RE.test(pathOnly)) continue;
+      views++; ips.add(ip); bump(pages, pathOnly); bump(devices, /Mobile|Android|iPhone/i.test(ua) ? 'Phone' : /iPad|Tablet/i.test(ua) ? 'Tablet' : 'Computer');
+      if (s) { s.views++; s.ips.add(ip); }
+      try { if (ref && ref !== '-') { const h = new URL(ref).hostname.replace(/^www\./, ''); if (h && h !== 'hirenurse.pk') bump(refs, h); } } catch {}
+      recent.push([day + ' ' + hms, maskIp(ip), pathOnly.slice(0, 120), status, shortUa(ua)]);
+      if (recent.length > 400) recent.splice(0, 200);
+    }
+  }
+  recent.sort((a, b) => (a[0] < b[0] ? 1 : -1));
+  return {
+    ok: true, days, files: files.length, readErr,
+    kpi: { requests, views, visitors: ips.size, notFound, errors5, botHits },
+    series: [...series.entries()].map(([d, v]) => ({ d, views: v.views, visitors: v.ips.size, bots: v.bots, nf: v.nf })),
+    topPages: top(pages, 15), notFound: top(nf, 15), refs: top(refs, 10), bots: top(bots, 12), botPages: top(botPages, 10), devices: top(devices, 3), statuses: top(statuses, 5),
+    recent: recent.slice(0, 20),
+    errorLog: (tailLines(path.join(LOGDIR, 'error.log'), 25) || []).map((l) => l.replace(/client: (\d+\.\d+\.\d+)\.\d+/g, 'client: $1.x')),
+    deployLog: tailLines(DEPLOY_LOG, 25),
+  };
+}
+function logsReport(days) {
+  const key = String(days);
+  if (logCache.key === key && Date.now() - logCache.at < 60e3) return logCache.data;
+  const data = readLogs(days); logCache = { key, at: Date.now(), data }; return data;
+}
+
 // ---------- admin API ----------
 const roleOk = (u, need) => need !== 'owner' || u.role === 'owner';
 const clean = {
@@ -350,6 +416,11 @@ async function admin(req, res, url) {
   const U = user.username;
 
   if (route === '/overview') return send(res, 200, overview(user));
+  if (route === '/logs') {
+    if (!roleOk(user, 'owner')) return send(res, 403, { error: 'Only the owner can see server logs.' });
+    const d = [1, 7, 30].includes(+url.searchParams.get('days')) ? +url.searchParams.get('days') : 7;
+    return send(res, 200, logsReport(d));
+  }
 
   // leads
   if (route === '/leads' && M === 'GET') return send(res, 200, { leads });

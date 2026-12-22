@@ -125,3 +125,5 @@ pre.log{background:#0b1d2e;color:#bfe6ee;border-radius:12px;padding:14px;font-si
 }
 @media(max-width:520px){.kpis{grid-template-columns:1fr 1fr;gap:10px}.kpi{padding:14px}.kpi .val{font-size:1.5rem}}
 .btn.block{width:100%;justify-content:center}
+.logbox{background:#0b1d2e;color:#d7ecf4;border-radius:10px;padding:12px 14px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all;max-height:340px;overflow:auto;margin:0}
+.logfoot{margin-top:14px}
