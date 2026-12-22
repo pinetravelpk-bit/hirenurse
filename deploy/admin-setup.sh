@@ -121,5 +121,7 @@ NGX
     fi
   fi
   echo "[admin] ready: https://$DOMAIN/admin/"
+  # separate hirenurse.pk nginx logs and rotation (runs here so the first deploy picks it up)
+  bash "$APP_DIR/deploy/logs-setup.sh" || echo "[logs] setup failed"
 }
 main "$@"

@@ -29,8 +29,6 @@ main() {
   echo "[$(date -Is)] deployed $NEW"
   # admin panel service, publish trigger and nginx proxy (never blocks a deploy)
   bash "$APP_DIR/deploy/admin-setup.sh" || echo "[admin] setup failed, site deploy is fine"
-  # separate hirenurse.pk nginx logs and log rotation (never blocks a deploy)
-  bash "$APP_DIR/deploy/logs-setup.sh" || echo "[logs] setup failed, site deploy is fine"
   exit 0
 }
 main "$@"
