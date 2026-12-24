@@ -566,9 +566,10 @@ const setP = (o, p, v) => { const k = p.split('.'); let x = o; for (const s of k
 PAGES.nurses = async (c) => { const id = location.hash.split('/')[2]; return id ? nurseEditor(c, decodeURIComponent(id)) : nurseList(c); };
 
 async function nurseList(c) {
-  const { nurses, alerts } = await api('/nurses');
+  const { nurses, alerts, pending = [] } = await api('/nurses');
   c.innerHTML = `<div class="head"><div><h1>Nurses</h1><p>Detailed nurse profiles. Public details go on the website after you publish; CNIC, phone, WhatsApp, address, social media, bank details and documents stay in this panel only.</p></div><button class="btn primary" id="nadd">Add nurse</button></div>
   ${alerts.length ? `<div class="card nalert"><h2>PNMC registration alerts</h2><ul class="feed">${alerts.map((a) => `<li><span><a href="#/nurses/${esc(a.id)}"><b>${esc(a.name)}</b></a> <small>${esc(a.id)}</small></span><span class="badge ${EXP[a.state][0]}">${a.state === 'expired' ? 'Expired' : 'Expires'} ${esc(a.expiry)}</span></li>`).join('')}</ul></div><br>` : ''}
+  ${pending.length ? `<div class="card npend"><h2>New registrations from the website (${pending.length})</h2><p class="sub">Nurses who filled the "Register as a Nurse" form. Review the details and documents, then create a draft profile. Nothing goes on the website until you tick "Show on website" and publish.</p><ul class="feed">${pending.map((r) => `<li><span><b>${esc(r.name)}</b> <small>${esc(r.title)}, ${esc(r.city)} · ${r.photos} photos, ${r.docs} document${r.docs === 1 ? '' : 's'} · ${new Date(r.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></span><span class="actions"><a class="btn sm" href="#/leads/${esc(r.id)}">Review</a><button class="btn sm primary" data-mk="${esc(r.id)}">Create profile</button></span></li>`).join('')}</ul></div>` : ''}
   <div class="kpis"><div class="kpi"><div class="label">All nurses</div><div class="val">${nurses.length}</div></div><div class="kpi"><div class="label">Live on website</div><div class="val">${nurses.filter((n) => n.live).length}</div><div class="note">after the next publish</div></div><div class="kpi"><div class="label">Available now</div><div class="val">${nurses.filter((n) => n.immediate).length}</div></div><div class="kpi"><div class="label">PNMC alerts</div><div class="val">${alerts.length}</div></div></div>
   <div class="filters"><input class="grow" id="nq" placeholder="Search name, ID, city..."><select id="ns"><option value="">All</option><option value="live">Live</option><option value="draft">Draft</option></select></div>
   <div class="tablewrap"><table><thead><tr><th></th><th>Nurse</th><th>City</th><th>Status</th><th>PNMC</th><th>Checks</th><th>Profile</th></tr></thead><tbody id="nrows"></tbody></table></div>`;
@@ -579,6 +580,7 @@ async function nurseList(c) {
     $$('#nrows tr.click').forEach((tr) => (tr.onclick = () => (location.hash = '#/nurses/' + tr.dataset.id)));
   };
   $('#nq').oninput = draw; $('#ns').onchange = draw; draw();
+  $$('[data-mk]').forEach((b) => (b.onclick = guard(async () => { b.disabled = true; const r = await api('/nurses', { method: 'POST', body: { fromLead: b.dataset.mk } }); toast('Draft profile created with photos and documents'); location.hash = '#/nurses/' + r.id; })));
   $('#nadd').onclick = guard(async () => { const name = prompt('Full name of the nurse'); if (!name) return; const r = await api('/nurses', { method: 'POST', body: { name } }); location.hash = '#/nurses/' + r.id; });
 }
 

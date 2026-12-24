@@ -154,3 +154,5 @@ label.f.ck{display:flex;align-items:center;gap:8px;margin-top:24px}label.f.ck in
 .ncal button{cursor:pointer}.ncal button.no{background:#fde8e8;border-color:#f1b5b5;text-decoration:line-through}.ncal span.past{background:none;border-color:transparent;color:#b5c3ca}
 @media(max-width:700px){.grid3{grid-template-columns:1fr}.ncal{grid-template-columns:repeat(7,1fr)}}
 .head .actions .tick{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600;font-size:.86rem}.head .actions .tick input{width:auto;margin:0}
+.npend{border-left:4px solid #0a8f86;background:#f2fbfa}.npend .feed li{gap:12px;flex-wrap:wrap}.npend .actions{display:flex;gap:8px}
+.npend .feed li{align-items:center;justify-content:space-between}

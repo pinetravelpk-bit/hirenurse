@@ -158,7 +158,12 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
     const U = user.username;
     let m;
     if (route === '/nurses/options' && M === 'GET') return send(res, 200, { SPECIALIZATIONS, SKILLS, CHECKS, DEGREES, TITLES, EMPLOYMENT, SHIFTS, TIMINGS, ORG_TYPES, LANGS, SHIFT_STATUS, RATING_KEYS, NURSE_CITIES, MIN_PHOTOS, DOC_TYPES });
-    if (route === '/nurses' && M === 'GET') return send(res, 200, { nurses: nurses.map(summary), alerts: alerts(), canPrivate: canPrivate(user) });
+    if (route === '/nurses' && M === 'GET') {
+      const leadIds = new Set(getLeads().map((l) => l.id));
+      const pending = Object.entries(regs).filter(([id, r]) => leadIds.has(id) && !(r.nurse && find(r.nurse))).sort((x, y) => y[1].at - x[1].at)
+        .map(([id, r]) => ({ id, at: r.at, name: r.profile.name, city: r.profile.city, title: r.profile.title, specs: r.profile.specs.length, photos: r.photos.length, docs: r.docs.length }));
+      return send(res, 200, { nurses: nurses.map(summary), pending, alerts: alerts(), canPrivate: canPrivate(user) });
+    }
     if (route === '/nurses' && M === 'POST') {
       const b = await readJsonBody(req);
       const numNext = nurses.reduce((a, n) => Math.max(a, n.num || 0), 0) + 1;
