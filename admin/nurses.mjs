@@ -283,6 +283,20 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
       }
       if (M === 'DELETE' && m[2]) { shifts = shifts.filter((x) => x.id !== m[2]); writeJson('nurse-shifts.json', shifts); log(U, `Removed a shift of ${n.id}`); return send(res, 200, { ok: true, shifts: shifts.filter((x) => x.nurse === n.id) }); }
     }
+    if ((m = route.match(/^\/(nurses|registrations)\/([A-Za-z0-9-]{6,14})\/preview$/)) && M === 'GET') {
+      let n, note;
+      if (m[1] === 'nurses') {
+        const x = find(m[2]); if (!x) return send(res, 404, { error: 'Not found' });
+        n = publicNurse(x, priv[x.id] || {}); const probs = publishProblems(x);
+        note = !x.published ? 'Draft: not on the website' : probs.length ? 'Not on the website until fixed: ' + probs.join(', ') : 'Shown on the website after the next publish';
+      } else {
+        const r = regs[m[2]]; if (!r) return send(res, 404, { error: 'Not found' });
+        const base = cleanNurse({ ...r.profile, photos: [] }, { id: 'HN-N-0000', num: 0, created: r.at });
+        n = { ...publicNurse(base, {}), photos: r.photos.filter((t) => !t.endsWith('.pdf')).map((t) => `/api/admin/registrations/${m[2]}/file/${t}`) };
+        n.slug = 'preview'; n.id = 'New registration'; note = 'Website registration: checks, reviews and the nurse ID are added after you create the profile';
+      }
+      return send(res, 200, await previewPage(n, note), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' });
+    }
     if ((m = route.match(/^\/registrations\/([a-f0-9]{12})(?:\/file\/([a-f0-9]{16}\.(?:jpg|png|webp|pdf)))?$/)) && M === 'GET') {
       const r = regs[m[1]]; if (!r) return send(res, 404, { error: 'No full registration for this lead.' });
       if (m[2]) {
@@ -298,6 +312,21 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
     }
     return false;
   }
+  // Full page preview in the website design, built from public fields only. Forms are switched off.
+  let renderMod = null;
+  async function previewPage(n, note) {
+    renderMod ||= await import('../lib/render.mjs');
+    let head = '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">';
+    try {
+      const built = await fsp.readFile(new URL('../out/nurses/index.html', import.meta.url), 'utf8').catch(() => fsp.readFile('/var/www/hirenurse.pk/nurses/index.html', 'utf8'));
+      head = (built.match(/<head>([\s\S]*?)<\/head>/) || [, head])[1].replace(/<script[\s\S]*?<\/script>/g, '').replace(/<title>[\s\S]*?<\/title>/, '').replace(/<meta name="robots"[^>]*>/g, '');
+    } catch {}
+    const e = (s) => String(s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]);
+    const bar = `<div style="position:sticky;top:0;z-index:9999;background:#7a4b00;color:#fff;font:600 14px/1.4 system-ui,sans-serif;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="background:#fff;color:#7a4b00;border-radius:20px;padding:2px 10px">ADMIN PREVIEW</span><span>${e(note)}. Only you can see this page. Phone, CNIC, address and documents are never shown here or on the website.</span><button onclick="window.close()" style="margin-left:auto;border:0;border-radius:8px;padding:6px 12px;font:700 14px system-ui,sans-serif;cursor:pointer;background:#fff;color:#7a4b00">Close preview</button></div>`;
+    const off = `<script>document.addEventListener('submit',function(ev){ev.preventDefault();ev.stopImmediatePropagation();alert('This is a preview. Forms do not send anything here.');},true);</script>`;
+    return `<!DOCTYPE html><html lang="en-PK"><head>${head}<title>Preview: ${e(n.name)}</title><meta name="robots" content="noindex,nofollow"></head><body>${bar}${renderMod.renderNursePreview(n)}${off}<script src="/interactions.js"></script></body></html>`;
+  }
+
   const url_flag = (req, k) => new URL(req.url, 'http://x').searchParams.get(k) === '1';
 
   // ---- public: registration uploads (photos and documents go to a private folder, never to /media) ----
