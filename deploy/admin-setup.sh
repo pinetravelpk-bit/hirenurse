@@ -11,7 +11,8 @@ main() {
 
   id hnadmin >/dev/null 2>&1 || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin hnadmin
   mkdir -p "$DATA/uploads"
-  chown -R hnadmin:hnadmin "$DATA"; chmod 750 "$DATA"
+  mkdir -p "$DATA/private/nurse-docs"
+  chown -R hnadmin:hnadmin "$DATA"; chmod 750 "$DATA"; chmod 700 "$DATA/private"
   if [ ! -s "$DATA/users.json" ] && [ ! -s "$DATA/SETUP-CODE.txt" ]; then
     head -c 9 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$DATA/SETUP-CODE.txt"
     chown hnadmin:hnadmin "$DATA/SETUP-CODE.txt"; chmod 600 "$DATA/SETUP-CODE.txt"

@@ -10,6 +10,7 @@ import tls from 'node:tls';
 import { execFile, spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
+import { createNurseApi } from './nurses.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(HERE, '..');
@@ -152,7 +153,7 @@ const device = (ua = '') => (/bot|crawl|spider|slurp|preview|headless|lighthouse
 const isUrl = (u) => !u || /^https?:\/\/[^\s<>"]+$/i.test(u);
 
 // ---------- public: leads ----------
-const KINDS = ['hire', 'register', 'contact', 'equipment', 'visit', 'employer', 'cv', 'overseas', 'replacement', 'interview'];
+const KINDS = ['hire', 'register', 'contact', 'equipment', 'visit', 'employer', 'cv', 'overseas', 'replacement', 'interview', 'urgent', 'feedback'];
 async function apiLead(req, res) {
   if (limited('lead:' + ipOf(req), 8, 10 * 60e3)) return send(res, 429, { error: 'Too many requests. Please try again later.' });
   const b = await readJsonBody(req, 32 << 10);
@@ -212,6 +213,9 @@ function requestPublish(user) {
   return true;
 }
 
+// ---------- nurse profiles (admin/nurses.mjs) ----------
+const nurseApi = createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, readBody, sniff, log, markDirty, getLeads: () => leads, mailReady, sendMail, getUsers: () => users, day });
+
 // ---------- overview ----------
 function overview(user) {
   const now = Date.now(), dayMs = 864e5;
@@ -250,6 +254,7 @@ function overview(user) {
     ],
     publish: { ...publishStatus(), dirty: isDirty() },
     activity: activity.slice(0, 8),
+    nurses: { ...nurseApi.count(), alerts: nurseApi.alerts().slice(0, 8) },
   };
 }
 
@@ -416,6 +421,7 @@ async function admin(req, res, url) {
   const U = user.username;
 
   if (route === '/overview') return send(res, 200, overview(user));
+  if (route.startsWith('/nurses')) { const r = await nurseApi.handle(req, res, route, user, M); if (r !== false) return; }
   if (route === '/logs') {
     if (!roleOk(user, 'owner')) return send(res, 403, { error: 'Only the owner can see server logs.' });
     const d = [1, 7, 30].includes(+url.searchParams.get('days')) ? +url.searchParams.get('days') : 7;
@@ -519,7 +525,7 @@ async function admin(req, res, url) {
     const m2 = mailCfg() || {}; return send(res, 200, { host: m2.host || '', port: m2.port || 465, user: m2.user || '', from: m2.from || '', hasPass: !!m2.pass });
   }
   if (route === '/users') {
-    if (M === 'GET') return send(res, 200, { users: users.map((u) => ({ username: u.username, role: u.role, created: u.created, email: u.email || '' })), me: U, role: user.role });
+    if (M === 'GET') return send(res, 200, { users: users.map((u) => ({ username: u.username, role: u.role, created: u.created, email: u.email || '', privateAccess: u.role === 'owner' || !!u.privateAccess })), me: U, role: user.role });
     if (!roleOk(user, 'owner')) return send(res, 403, { error: 'Only the owner can manage the team.' });
     const b = await readJsonBody(req);
     if (M === 'POST') {
@@ -528,6 +534,12 @@ async function admin(req, res, url) {
       if (users.some((u) => u.username === username)) return send(res, 400, { error: 'That username exists.' });
       const em = str(b.email, 120).trim(); if (em && !EMAIL_RE.test(em)) return send(res, 400, { error: 'That email address does not look right.' });
       users.push({ username, role: b.role === 'owner' ? 'owner' : 'editor', ...hashPw(String(b.password)), created: Date.now(), mustChange: true, ...(em ? { email: em } : {}) }); writeJson('users.json', users); log(U, 'Added team member ' + username); return send(res, 200, { ok: true });
+    }
+    if (M === 'PUT') {
+      const t = users.find((u) => u.username === b.username); if (!t) return send(res, 404, { error: 'No such team member.' });
+      if (t.role === 'owner') return send(res, 400, { error: 'Owners always see private nurse details.' });
+      t.privateAccess = !!b.privateAccess; writeJson('users.json', users);
+      log(U, `${t.privateAccess ? 'Allowed' : 'Removed'} private nurse details for ${t.username}`); return send(res, 200, { ok: true });
     }
     if (M === 'DELETE') {
       if (b.username === U) return send(res, 400, { error: 'You cannot remove yourself.' });

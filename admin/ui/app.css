@@ -127,3 +127,30 @@ pre.log{background:#0b1d2e;color:#bfe6ee;border-radius:12px;padding:14px;font-si
 .btn.block{width:100%;justify-content:center}
 .logbox{background:#0b1d2e;color:#d7ecf4;border-radius:10px;padding:12px 14px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-all;max-height:340px;overflow:auto;margin:0}
 .logfoot{margin-top:14px}
+
+/* nurses */
+.badge.bad{background:#fde8e8;color:#9b2c2c}
+.muted{color:var(--muted);font-weight:400;font-size:.9rem}
+.nthumb{width:42px;height:42px;border-radius:10px;object-fit:cover;display:block;background:#eef3f7}
+.nalert{border-left:4px solid #e0a325}.nwarn{border-left:4px solid #e0a325;background:#fffaf0}.nwarn ul{margin:6px 0 0 18px}
+.progress i.w0{width:0}.progress i.w10{width:10%}.progress i.w20{width:20%}.progress i.w30{width:30%}.progress i.w40{width:40%}.progress i.w50{width:50%}.progress i.w60{width:60%}.progress i.w70{width:70%}.progress i.w80{width:80%}.progress i.w90{width:90%}.progress i.w100{width:100%}
+td .progress{margin:2px 0;width:90px}
+.npanel h2{margin-top:6px}.npanel h3{margin:18px 0 8px;font-size:1rem}
+.chk{display:flex;flex-wrap:wrap;gap:6px 10px;margin:8px 0 16px}
+.chk label{display:inline-flex;align-items:center;gap:6px;font-weight:500;font-size:.86rem;border:1px solid var(--line);border-radius:20px;padding:5px 11px;background:#fff;cursor:pointer}
+.chk label:has(input:checked){background:#e3f6f3;border-color:#7bcfc3}
+label.f.ck{display:flex;align-items:center;gap:8px;margin-top:24px}label.f.ck input{width:auto;margin:0}
+.rep{display:grid;gap:10px;margin-bottom:10px}
+.rrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 12px;align-items:end;border:1px solid var(--line);border-radius:12px;padding:12px 12px 0;background:#fbfdfe}
+.rrow .wide{grid-column:1/-1}.rrow>.btn{margin-bottom:14px;justify-self:start}
+.nphotos{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:8px}
+.nph{width:150px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.nph img{width:150px;height:150px;object-fit:cover;display:block}
+.nph div{display:flex;flex-wrap:wrap;gap:6px;padding:8px}
+.nph.add{height:150px;display:grid;place-items:center;cursor:pointer;border-style:dashed;color:var(--muted);font-weight:700}
+.ncal{display:grid;grid-template-columns:repeat(7,minmax(0,52px));gap:5px}
+.ncal b{font-size:.75rem;text-align:center;color:var(--muted)}
+.ncal button,.ncal span{padding:8px 0;border-radius:8px;font-size:.8rem;text-align:center;border:1px solid var(--line);background:#e9f7ef}
+.ncal button{cursor:pointer}.ncal button.no{background:#fde8e8;border-color:#f1b5b5;text-decoration:line-through}.ncal span.past{background:none;border-color:transparent;color:#b5c3ca}
+@media(max-width:700px){.grid3{grid-template-columns:1fr}.ncal{grid-template-columns:repeat(7,1fr)}}
+.head .actions .tick{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600;font-size:.86rem}.head .actions .tick input{width:auto;margin:0}

@@ -1,0 +1,265 @@
+// Nurse profiles for the admin panel.
+// Three files keep public and private data apart:
+//   nurses.json          profile data the team edits (no private details)
+//   nurses-private.json  CNIC, phone, WhatsApp, address, social media, bank, documents list, notes (mode 0600)
+//   nurses-public.json   written on every save: only published profiles and only public fields. The site build reads this file alone.
+// Private documents live in DATA/private/nurse-docs/<id>/ and are served only through the signed-in admin API.
+import fs from 'node:fs';
+import fsp from 'node:fs/promises';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { SPECIALIZATIONS, SKILLS, CHECKS, DEGREES, TITLES, EMPLOYMENT, SHIFTS, TIMINGS, ORG_TYPES, LANGS, SHIFT_STATUS, RATING_KEYS, NURSE_CITIES, MIN_PHOTOS } from '../lib/nurse-fields.mjs';
+
+export const DOC_TYPES = ['CNIC front', 'CNIC back', 'Degree or diploma', 'Transcript', 'PNMC certificate', 'Experience letter', 'Police verification', 'Training certificate', 'Reference letter', 'Original photo', 'Other'];
+const keysOf = (list) => list.map((x) => (Array.isArray(x) ? x[0] : x));
+const SPEC_KEYS = keysOf(SPECIALIZATIONS), SKILL_KEYS = keysOf(SKILLS), CHECK_KEYS = keysOf(CHECKS);
+
+const str = (v, max = 500) => String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, max);
+const plain = (v, max = 200) => str(v, max).replace(/[<>"`]/g, '');
+const num = (v, max = 1e9) => { if (v === '' || v == null) return null; const n = Math.round(Number(v)); return Number.isFinite(n) && n >= 0 && n <= max ? n : null; };
+const date = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '');
+const month = (v) => (/^\d{4}-\d{2}$/.test(String(v || '')) ? String(v) : '');
+const year = (v) => { const n = num(v); return n && n > 1950 && n < 2100 ? n : null; };
+const oneOf = (v, list) => (list.includes(v) ? v : '');
+const pick = (arr, list, max = 40) => [...new Set((Array.isArray(arr) ? arr : []).filter((x) => list.includes(x)))].slice(0, max);
+const words = (arr, max = 20, len = 80) => [...new Set((Array.isArray(arr) ? arr : String(arr || '').split(/[,\n]/)).map((x) => plain(x, len)).filter(Boolean))].slice(0, max);
+const list = (arr, fn, max = 30) => (Array.isArray(arr) ? arr : []).slice(0, max).map(fn).filter(Boolean);
+const phone = (v) => str(v, 30).replace(/[^\d+ ()-]/g, '');
+const url = (v) => { const u = str(v, 300); return /^https?:\/\/[^\s<>"]+$/i.test(u) ? u : ''; };
+const photoUrl = (v) => (/^\/media\/[\w-]+\.(webp|png|jpg)$/.test(String(v || '')) ? String(v) : '');
+export const youtubeId = (v) => { const m = String(v || '').match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/); return m ? m[1] : ''; };
+const ratingVal = (v) => { const n = Number(v); return n >= 1 && n <= 5 ? Math.round(n * 2) / 2 : null; };
+const slugify = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+const idRe = /^HN-N-\d{4,6}$/;
+
+function cleanNurse(b, old) {
+  const n = {
+    id: old.id, num: old.num, created: old.created, updated: Date.now(),
+    published: !!b.published,
+    name: plain(b.name, 80), title: oneOf(b.title, TITLES) || plain(b.title, 60), gender: oneOf(b.gender, ['Female', 'Male']),
+    birthYear: year(b.birthYear), city: oneOf(b.city, NURSE_CITIES), areas: words(b.areas, 25, 50), languages: pick(b.languages, LANGS, 10),
+    intro: str(b.intro, 2500).replace(/[<>]/g, ''), video: youtubeId(b.video) ? `https://www.youtube.com/watch?v=${youtubeId(b.video)}` : '',
+    experience: num(b.experience, 60),
+    photos: [...new Set(list(b.photos, photoUrl, 12))],
+    degrees: list(b.degrees, (d) => { const x = { degree: oneOf(d?.degree, DEGREES) || plain(d?.degree, 80), institute: plain(d?.institute, 120), year: year(d?.year) }; return x.degree ? x : null; }, 8),
+    pnmcNo: plain(b.pnmcNo, 40), pnmcExpiry: date(b.pnmcExpiry), hidePnmc: !!b.hidePnmc,
+    certs: list(b.certs, (c) => { const x = { name: plain(c?.name, 100), issuer: plain(c?.issuer, 100), year: year(c?.year) }; return x.name ? x : null; }, 20),
+    lifeSupport: Object.fromEntries(['firstAid', 'bls', 'acls'].map((k) => [k, { has: !!b.lifeSupport?.[k]?.has, valid: month(b.lifeSupport?.[k]?.valid) }])),
+    training: words(b.training, 15, 120),
+    specs: pick(b.specs, SPEC_KEYS), skills: pick(b.skills, SKILL_KEYS), otherSkills: words(b.otherSkills, 12, 60),
+    jobs: list(b.jobs, (j) => { const x = { org: plain(j?.org, 120), type: oneOf(j?.type, ORG_TYPES), designation: plain(j?.designation, 80), department: plain(j?.department, 80), city: plain(j?.city, 40), from: month(j?.from), to: month(j?.to) }; return x.org ? x : null; }, 15),
+    checks: Object.fromEntries(CHECK_KEYS.map((k) => [k, date(b.checks?.[k])])),
+    avail: {
+      immediate: !!b.avail?.immediate, from: date(b.avail?.from),
+      employment: pick(b.avail?.employment, EMPLOYMENT), shifts: pick(b.avail?.shifts, SHIFTS), timings: pick(b.avail?.timings, TIMINGS),
+      hourly: num(b.avail?.hourly, 1e6), daily: num(b.avail?.daily, 1e6), monthly: num(b.avail?.monthly, 1e7),
+      locations: words(b.avail?.locations, 15, 60), note: plain(b.avail?.note, 300),
+      blocked: [...new Set(list(b.avail?.blocked, date, 400))].sort(),
+    },
+    reviews: list(b.reviews, (r) => {
+      const x = { id: /^[a-f0-9]{8}$/.test(r?.id) ? r.id : crypto.randomBytes(4).toString('hex'), name: plain(r?.name, 40), city: plain(r?.city, 40), date: date(r?.date), text: str(r?.text, 1200).replace(/[<>]/g, ''), overall: ratingVal(r?.overall), published: !!r?.published, source: plain(r?.source, 40) };
+      for (const [k] of RATING_KEYS) x[k] = ratingVal(r?.[k]);
+      return x.name && x.overall ? x : null;
+    }, 200),
+    stats: { assignments: num(b.stats?.assignments, 1e5), repeat: num(b.stats?.repeat, 1e5) },
+  };
+  n.slug = `${slugify(n.name.split(' ')[0]) || 'nurse'}-${String(n.num).padStart(4, '0')}`;
+  return n;
+}
+
+function cleanPrivate(b = {}) {
+  return {
+    cnic: str(b.cnic, 20).replace(/[^\d-]/g, ''), dob: date(b.dob), phone: phone(b.phone), whatsapp: phone(b.whatsapp), email: plain(b.email, 120),
+    address: str(b.address, 400).replace(/[<>]/g, ''), city: plain(b.city, 60),
+    emergency: { name: plain(b.emergency?.name, 80), relation: plain(b.emergency?.relation, 40), phone: phone(b.emergency?.phone) },
+    social: Object.fromEntries(['facebook', 'instagram', 'linkedin', 'tiktok', 'youtube', 'other'].map((k) => [k, url(b.social?.[k])])),
+    bank: { bank: plain(b.bank?.bank, 80), title: plain(b.bank?.title, 80), account: plain(b.bank?.account, 40), method: plain(b.bank?.method, 40) },
+    interview: str(b.interview, 5000).replace(/[<>]/g, ''), interviewer: plain(b.interviewer, 60), interviewDate: date(b.interviewDate),
+    salary: plain(b.salary, 80), notes: str(b.notes, 5000).replace(/[<>]/g, ''),
+    payments: list(b.payments, (p) => { const x = { date: date(p?.date), amount: num(p?.amount, 1e8), type: plain(p?.type, 40), note: plain(p?.note, 200) }; return x.date && x.amount != null ? x : null; }, 500),
+    references: list(b.references, (r) => { const x = { name: plain(r?.name, 80), designation: plain(r?.designation, 80), org: plain(r?.org, 120), phone: phone(r?.phone), verified: date(r?.verified), note: plain(r?.note, 300) }; return x.name ? x : null; }, 10),
+  };
+}
+
+// What a profile needs before it can go live
+export function publishProblems(n) {
+  const p = [];
+  if (!n.name) p.push('Add the full name.');
+  if ((n.photos || []).length < MIN_PHOTOS) p.push(`Add at least ${MIN_PHOTOS} photos (now ${(n.photos || []).length}).`);
+  if (!n.gender) p.push('Choose the gender.');
+  if (!n.city) p.push('Choose the city.');
+  if (!n.title) p.push('Add the professional title.');
+  if (String(n.intro || '').length < 80) p.push('Write a professional introduction of at least 80 characters.');
+  if (!(n.specs || []).length) p.push('Tick at least one specialization.');
+  return p;
+}
+
+// Only the fields that may appear on the website
+function publicNurse(n, priv) {
+  return {
+    id: n.id, slug: n.slug, name: n.name, title: n.title, gender: n.gender, birthYear: n.birthYear, city: n.city, areas: n.areas, languages: n.languages,
+    intro: n.intro, video: youtubeId(n.video), experience: n.experience, photos: n.photos,
+    degrees: n.degrees, pnmcNo: n.hidePnmc ? '' : n.pnmcNo, pnmcExpiry: n.pnmcExpiry, hasPnmc: !!n.pnmcNo,
+    certs: n.certs, lifeSupport: n.lifeSupport, training: n.training,
+    specs: n.specs, skills: n.skills, otherSkills: n.otherSkills,
+    jobs: n.jobs, checks: n.checks, refsVerified: (priv?.references || []).filter((r) => r.verified).length,
+    avail: n.avail, stats: n.stats,
+    reviews: (n.reviews || []).filter((r) => r.published).map(({ id, source, published, ...r }) => r),
+    updated: n.updated,
+  };
+}
+
+export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, readBody, sniff, log, markDirty, getLeads, mailReady, sendMail, getUsers, day }) {
+  const PRIV_DIR = path.join(DATA, 'private', 'nurse-docs');
+  let nurses = readJson('nurses.json', []);
+  let priv = readJson('nurses-private.json', {});
+  let shifts = readJson('nurse-shifts.json', []);
+  const savePriv = () => { writeJson('nurses-private.json', priv); try { fs.chmodSync(path.join(DATA, 'nurses-private.json'), 0o600); } catch {} };
+  const writePublic = () => writeJson('nurses-public.json', nurses.filter((n) => n.published && !publishProblems(n).length).map((n) => publicNurse(n, priv[n.id])));
+  const saveAll = () => { writeJson('nurses.json', nurses); writePublic(); };
+  const canPrivate = (u) => u.role === 'owner' || !!u.privateAccess;
+  const find = (id) => nurses.find((n) => n.id === id);
+  const blankPriv = () => cleanPrivate({});
+
+  const expiry = (n) => {
+    if (!n.pnmcExpiry) return n.pnmcNo ? 'nodate' : 'none';
+    const d = (new Date(n.pnmcExpiry + 'T00:00:00Z') - Date.now()) / 864e5;
+    return d < 0 ? 'expired' : d <= 30 ? 'soon' : d <= 60 ? 'later' : 'ok';
+  };
+  const alerts = () => nurses.filter((n) => ['expired', 'soon', 'later'].includes(expiry(n))).map((n) => ({ id: n.id, name: n.name, expiry: n.pnmcExpiry, state: expiry(n), published: n.published })).sort((a, b) => a.expiry.localeCompare(b.expiry));
+  const completeness = (n) => {
+    const parts = [n.name, n.photos.length >= MIN_PHOTOS, n.gender, n.city, n.title, n.intro.length >= 80, n.languages.length, n.experience != null, n.degrees.length, n.pnmcNo, n.pnmcExpiry, n.specs.length, n.skills.length, n.jobs.length, CHECK_KEYS.some((k) => n.checks[k]), n.avail.shifts.length, n.avail.daily || n.avail.monthly || n.avail.hourly, n.video];
+    return Math.round((parts.filter(Boolean).length / parts.length) * 100);
+  };
+  const summary = (n) => ({ id: n.id, slug: n.slug, name: n.name, title: n.title, city: n.city, gender: n.gender, photo: n.photos[0] || '', published: n.published, live: n.published && !publishProblems(n).length, expiry: n.pnmcExpiry, expiryState: expiry(n), checks: CHECK_KEYS.filter((k) => n.checks[k]).length, complete: completeness(n), updated: n.updated, reviews: n.reviews.length, immediate: n.avail.immediate });
+
+  // Daily email to owners about PNMC registrations that expire within 30 days or have expired
+  let alertDay = readJson('nurse-alerts.json', { day: '' }).day;
+  const checkAlerts = async () => {
+    const d = day(); if (d === alertDay) return;
+    alertDay = d; writeJson('nurse-alerts.json', { day: d });
+    const due = alerts().filter((a) => a.state !== 'later');
+    if (!due.length || !mailReady()) return;
+    const to = getUsers().filter((u) => u.role === 'owner' && u.email).map((u) => u.email);
+    const body = ['PNMC registration reminders from the HireNurse.pk admin panel:', '', ...due.map((a) => `- ${a.name} (${a.id}): ${a.state === 'expired' ? 'expired on' : 'expires on'} ${a.expiry}`), '', 'Update the date in Admin > Nurses after the nurse renews.'].join('\n');
+    for (const t of to) { try { await sendMail(t, 'PNMC registration reminders', body); } catch (e) { console.error('alert mail', e.message); } }
+  };
+  setTimeout(checkAlerts, 30e3); setInterval(checkAlerts, 60 * 60e3).unref();
+  if (!fs.existsSync(path.join(DATA, 'nurses-public.json'))) { try { writePublic(); } catch {} }
+
+  async function handle(req, res, route, user, M) {
+    const U = user.username;
+    let m;
+    if (route === '/nurses/options' && M === 'GET') return send(res, 200, { SPECIALIZATIONS, SKILLS, CHECKS, DEGREES, TITLES, EMPLOYMENT, SHIFTS, TIMINGS, ORG_TYPES, LANGS, SHIFT_STATUS, RATING_KEYS, NURSE_CITIES, MIN_PHOTOS, DOC_TYPES });
+    if (route === '/nurses' && M === 'GET') return send(res, 200, { nurses: nurses.map(summary), alerts: alerts(), canPrivate: canPrivate(user) });
+    if (route === '/nurses' && M === 'POST') {
+      const b = await readJsonBody(req);
+      const numNext = nurses.reduce((a, n) => Math.max(a, n.num || 0), 0) + 1;
+      const base = { id: 'HN-N-' + String(numNext).padStart(4, '0'), num: numNext, created: Date.now() };
+      let seed = { name: b.name }, p = {};
+      const lead = b.fromLead && getLeads().find((l) => l.id === b.fromLead);
+      if (lead) {
+        const f = lead.fields || {};
+        seed = { name: f.name, city: NURSE_CITIES.includes(f.city) ? f.city : '', experience: f.experience, pnmcNo: f.registration, degrees: f.qualification ? [{ degree: f.qualification }] : [], intro: '' };
+        p = { phone: f.phone, whatsapp: f.phone, email: f.email, notes: `Created from website lead ${lead.id} on ${new Date(lead.at).toISOString().slice(0, 10)}.${f.notes ? '\nLead notes: ' + f.notes : ''}` };
+      }
+      if (!plain(seed.name, 80)) return send(res, 400, { error: 'Add the nurse\x27s name.' });
+      const n = cleanNurse(seed, base); n.published = false;
+      nurses.push(n); priv[n.id] = cleanPrivate(p); saveAll(); savePriv();
+      log(U, `Added nurse ${n.name} (${n.id})`);
+      return send(res, 200, { ok: true, id: n.id });
+    }
+    if ((m = route.match(/^\/nurses\/(HN-N-\d{4,6})$/))) {
+      const n = find(m[1]); if (!n) return send(res, 404, { error: 'Nurse not found.' });
+      if (M === 'GET') {
+        const showPriv = canPrivate(user) && url_flag(req, 'private');
+        if (showPriv) log(U, `Viewed private details of ${n.id}`);
+        const feedback = getLeads().filter((l) => l.kind === 'feedback' && String(l.fields?.nurse || '').toUpperCase().includes(n.id)).slice(0, 50);
+        const done = shifts.filter((s) => s.nurse === n.id && s.status === 'Completed').length;
+        return send(res, 200, { nurse: n, private: showPriv ? { ...blankPriv(), ...(priv[n.id] || {}), docs: priv[n.id]?.docs || [] } : null, canPrivate: canPrivate(user), problems: publishProblems(n), complete: completeness(n), expiryState: expiry(n), feedback, shiftsCompleted: done });
+      }
+      if (M === 'PUT') {
+        const b = await readJsonBody(req, 512 << 10);
+        const next = cleanNurse(b.nurse || {}, n);
+        if (next.published) { const probs = publishProblems(next); if (probs.length) return send(res, 400, { error: 'This profile cannot be published yet: ' + probs.join(' '), problems: probs }); }
+        if (b.private) {
+          if (!canPrivate(user)) return send(res, 403, { error: 'You do not have access to private nurse details.' });
+          priv[n.id] = { ...cleanPrivate(b.private), docs: priv[n.id]?.docs || [] }; savePriv();
+        }
+        Object.assign(n, next); for (const k of Object.keys(n)) if (!(k in next)) delete n[k];
+        saveAll();
+        markDirty(U, `Saved nurse ${n.name} (${n.id})${n.published ? '' : ' (not published)'}`);
+        return send(res, 200, { ok: true, nurse: n, problems: publishProblems(n), complete: completeness(n) });
+      }
+      if (M === 'DELETE') {
+        if (user.role !== 'owner') return send(res, 403, { error: 'Only the owner can delete a nurse profile.' });
+        nurses = nurses.filter((x) => x.id !== n.id); delete priv[n.id]; shifts = shifts.filter((s) => s.nurse !== n.id);
+        await fsp.rm(path.join(PRIV_DIR, n.id), { recursive: true, force: true });
+        saveAll(); savePriv(); writeJson('nurse-shifts.json', shifts);
+        markDirty(U, `Deleted nurse ${n.name} (${n.id}) and private files`);
+        return send(res, 200, { ok: true });
+      }
+    }
+    // private documents
+    if ((m = route.match(/^\/nurses\/(HN-N-\d{4,6})\/docs(?:\/([a-f0-9]{16}\.(?:pdf|jpg|png|webp)))?$/))) {
+      const n = find(m[1]); if (!n) return send(res, 404, { error: 'Nurse not found.' });
+      if (!canPrivate(user)) return send(res, 403, { error: 'You do not have access to private nurse documents.' });
+      const P = (priv[n.id] ||= blankPriv()); P.docs ||= [];
+      const dir = path.join(PRIV_DIR, n.id);
+      if (M === 'POST' && !m[2]) {
+        const buf = await readBody(req, 8 << 20); const ext = sniff(buf);
+        if (!ext) return send(res, 400, { error: 'Only PDF, JPG, PNG or WEBP files are allowed.' });
+        await fsp.mkdir(dir, { recursive: true, mode: 0o700 });
+        const file = crypto.randomBytes(8).toString('hex') + '.' + ext;
+        await fsp.writeFile(path.join(dir, file), buf, { mode: 0o600 });
+        const type = DOC_TYPES.includes(decodeURIComponent(req.headers['x-doctype'] || '')) ? decodeURIComponent(req.headers['x-doctype']) : 'Other';
+        const name = plain(decodeURIComponent(req.headers['x-filename'] || 'file'), 80);
+        P.docs.unshift({ file, type, name, size: buf.length, at: Date.now(), by: U }); savePriv();
+        log(U, `Uploaded private document (${type}) for ${n.id}`);
+        return send(res, 200, { ok: true, docs: P.docs });
+      }
+      if (m[2] && M === 'GET') {
+        const d = P.docs.find((x) => x.file === m[2]); if (!d) return send(res, 404, { error: 'Not found' });
+        log(U, `Opened private document (${d.type}) of ${n.id}`);
+        try {
+          const b = await fsp.readFile(path.join(dir, d.file));
+          const types = { pdf: 'application/pdf', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+          return send(res, 200, b, { 'Content-Type': types[d.file.split('.').pop()], 'Cache-Control': 'no-store, private', 'Content-Disposition': `inline; filename="${n.id}-${d.type.replace(/[^\w]+/g, '-')}.${d.file.split('.').pop()}"`, 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex' });
+        } catch { return send(res, 404, { error: 'File missing on the server.' }); }
+      }
+      if (m[2] && M === 'DELETE') {
+        P.docs = P.docs.filter((x) => x.file !== m[2]); savePriv();
+        await fsp.rm(path.join(dir, m[2]), { force: true });
+        log(U, `Deleted a private document of ${n.id}`);
+        return send(res, 200, { ok: true, docs: P.docs });
+      }
+    }
+    // shifts and attendance
+    if ((m = route.match(/^\/nurses\/(HN-N-\d{4,6})\/shifts(?:\/([a-f0-9]{8}))?$/))) {
+      const n = find(m[1]); if (!n) return send(res, 404, { error: 'Nurse not found.' });
+      if (M === 'GET' && !m[2]) return send(res, 200, { shifts: shifts.filter((s) => s.nurse === n.id) });
+      if (M === 'POST' && !m[2]) {
+        const b = await readJsonBody(req);
+        const s = { id: crypto.randomBytes(4).toString('hex'), nurse: n.id, date: date(b.date), shift: oneOf(b.shift, [...SHIFTS, ...TIMINGS]) || plain(b.shift, 30), client: plain(b.client, 80), checkIn: /^\d{2}:\d{2}$/.test(b.checkIn) ? b.checkIn : '', checkOut: /^\d{2}:\d{2}$/.test(b.checkOut) ? b.checkOut : '', status: oneOf(b.status, SHIFT_STATUS) || 'Scheduled', notes: plain(b.notes, 300), by: U, at: Date.now() };
+        if (!s.date) return send(res, 400, { error: 'Pick the shift date.' });
+        shifts.unshift(s); shifts = shifts.slice(0, 50000); writeJson('nurse-shifts.json', shifts);
+        log(U, `Logged ${s.status.toLowerCase()} shift for ${n.id} on ${s.date}`);
+        return send(res, 200, { ok: true, shifts: shifts.filter((x) => x.nurse === n.id) });
+      }
+      if (M === 'PUT' && m[2]) {
+        const s = shifts.find((x) => x.id === m[2] && x.nurse === n.id); if (!s) return send(res, 404, { error: 'Shift not found.' });
+        const b = await readJsonBody(req);
+        if (b.status) s.status = oneOf(b.status, SHIFT_STATUS) || s.status;
+        if ('checkIn' in b) s.checkIn = /^\d{2}:\d{2}$/.test(b.checkIn) ? b.checkIn : '';
+        if ('checkOut' in b) s.checkOut = /^\d{2}:\d{2}$/.test(b.checkOut) ? b.checkOut : '';
+        writeJson('nurse-shifts.json', shifts); log(U, `Updated shift of ${n.id} on ${s.date}`);
+        return send(res, 200, { ok: true, shifts: shifts.filter((x) => x.nurse === n.id) });
+      }
+      if (M === 'DELETE' && m[2]) { shifts = shifts.filter((x) => x.id !== m[2]); writeJson('nurse-shifts.json', shifts); log(U, `Removed a shift of ${n.id}`); return send(res, 200, { ok: true, shifts: shifts.filter((x) => x.nurse === n.id) }); }
+    }
+    return false;
+  }
+  const url_flag = (req, k) => new URL(req.url, 'http://x').searchParams.get(k) === '1';
+
+  return { handle, alerts, count: () => ({ total: nurses.length, live: nurses.filter((n) => n.published && !publishProblems(n).length).length }), canPrivate };
+}

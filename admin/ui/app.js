@@ -6,11 +6,12 @@ const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').
 const fmtN = (n) => Number(n || 0).toLocaleString('en-US');
 const ago = (t) => { const s = (Date.now() - t) / 1000; if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + ' min ago'; if (s < 86400) return Math.floor(s / 3600) + ' h ago'; if (s < 86400 * 30) return Math.floor(s / 86400) + ' d ago'; return new Date(t).toLocaleDateString('en-GB'); };
 const dt = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-const KIND = { hire: 'Care request', register: 'Nurse registration', contact: 'Enquiry', equipment: 'Equipment', visit: 'Home visit', employer: 'Staffing request', cv: 'CV / job application', overseas: 'Overseas parents care', replacement: 'Replacement', interview: 'Interview booking' };
+const KIND = { hire: 'Care request', register: 'Nurse registration', contact: 'Enquiry', equipment: 'Equipment', visit: 'Home visit', employer: 'Staffing request', cv: 'CV / job application', overseas: 'Overseas parents care', replacement: 'Replacement', interview: 'Interview booking', urgent: 'Urgent nurse request', feedback: 'Nurse feedback' };
 const FIELD = { name: 'Name', phone: 'Phone', email: 'Email', city: 'City', service: 'Type of care', schedule: 'Schedule', qualification: 'Qualification', notes: 'Notes', start: 'Start date', mode: 'Rent or buy', item: 'Item', duration: 'Duration', date: 'Date', time: 'Time', organisation: 'Organisation', count: 'Staff needed', experience: 'Experience', country: 'Lives in', booking: 'Booking', reason: 'Reason', urgency: 'Urgency', registration: 'Registration no.', nurse: 'Preferred nurse' };
 const STATUS = ['new', 'contacted', 'won', 'lost'];
 
 const ICONS = {
+  nurse: '<path d="M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/><path d="M12 15v4M10 17h4"/>',
   dash: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
   inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>',
   pages: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
@@ -48,7 +49,7 @@ document.addEventListener('mousemove', (e) => { const tip = $('#tip'); if (!tip.
 // ---------- state & routing ----------
 const state = { user: null, role: '', dirty: false, newLeads: 0 };
 const NAV = [
-  ['dashboard', 'Dashboard', 'dash'], ['leads', 'Leads inbox', 'inbox'], ['pages', 'Pages & SEO', 'pages'], ['prices', 'Prices', 'price'],
+  ['dashboard', 'Dashboard', 'dash'], ['leads', 'Leads inbox', 'inbox'], ['nurses', 'Nurses', 'nurse'], ['pages', 'Pages & SEO', 'pages'], ['prices', 'Prices', 'price'],
   ['jobs', 'Job openings', 'jobs'], ['settings', 'Site settings', 'cog'], ['founder', 'Founder profile', 'user'], ['media', 'Media library', 'image'],
   ['publish', 'Publish', 'rocket'], ['logs', 'Server logs', 'logs'], ['team', 'Team & account', 'team'],
 ];
@@ -194,6 +195,7 @@ PAGES.dashboard = async (c) => {
   const hour = new Date().getHours(); const hi = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   c.innerHTML = `
   <div class="hero-band"><div><h1>${hi}, ${esc(o.user)}</h1><p>${o.kpi.newLeads ? `You have <b>${o.kpi.newLeads}</b> new lead${o.kpi.newLeads > 1 ? 's' : ''} waiting for a call back.` : 'No new leads waiting. Everything is handled.'}</p></div><div class="actions"><a class="btn" href="#/leads">Open leads inbox</a><a class="btn" href="/" target="_blank" rel="noopener">View website</a></div></div>
+  ${o.nurses?.alerts?.length ? `<div class="card nalert"><h2>PNMC registration alerts</h2><p class="sub">Nurses whose registration has expired or expires within 60 days. A reminder email goes to owners once a day when email sending is set up.</p><ul class="feed">${o.nurses.alerts.map((a) => `<li><span><a href="#/nurses/${esc(a.id)}"><b>${esc(a.name)}</b></a> <small>${esc(a.id)}</small></span><span class="badge ${a.state === 'expired' ? 'bad' : 'warn'}">${a.state === 'expired' ? 'Expired' : 'Expires'} ${esc(a.expiry)}</span></li>`).join('')}</ul></div><br>` : ''}
   <div class="kpis">
     <div class="kpi"><div class="label">New leads</div><div class="val">${fmtN(o.kpi.newLeads)}</div><div class="note">${fmtN(o.kpi.leadsToday)} today, ${fmtN(o.kpi.leads7)} this week</div></div>
     <div class="kpi"><div class="label">Leads, 30 days</div><div class="val">${fmtN(o.kpi.leads30)}</div><div class="note">${fmtN(o.kpi.won)} won, ${fmtN(o.kpi.totalLeads)} all time</div></div>
@@ -307,10 +309,11 @@ function openLead(l, leads, redraw) {
   <dl class="kv">${Object.entries(l.fields).map(([k, v]) => `<dt>${esc(FIELD[k] || k)}</dt><dd>${esc(v)}</dd>`).join('')}<dt>Sent from page</dt><dd>${l.page ? `<a href="${esc(l.page)}" target="_blank" rel="noopener">${esc(l.page)}</a>` : '-'}</dd><dt>Device</dt><dd>${esc(l.device || '-')}</dd></dl>
   <label class="f">Status</label><div class="tabs" id="lst">${STATUS.map((s) => `<button data-s="${s}" class="${l.status === s ? 'on' : ''}">${s[0].toUpperCase() + s.slice(1)}</button>`).join('')}</div>
   <label class="f">Notes for your team<textarea id="lnote" placeholder="Called on Monday, family wants a female nurse for night shift...">${esc(l.note)}</textarea></label>
-  <div class="actions"><button class="btn primary" id="lsave">Save notes</button><button class="btn danger" id="ldel">Delete lead</button></div>`);
+  ${['register', 'cv'].includes(l.kind) ? '<div class="actions"><button class="btn" id="lnurse">Create nurse profile from this lead</button></div>' : ''}<div class="actions"><button class="btn primary" id="lsave">Save notes</button><button class="btn danger" id="ldel">Delete lead</button></div>`);
   const upd = guard(async (body) => { Object.assign(l, await api('/leads/' + l.id, { method: 'PATCH', body })); redraw(); toast('Lead updated'); });
   $('#lst', d.el).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $$('#lst button', d.el).forEach((x) => x.classList.toggle('on', x === b)); upd({ status: b.dataset.s }); };
   $('#lsave', d.el).onclick = () => upd({ note: $('#lnote', d.el).value });
+  if ($('#lnurse', d.el)) $('#lnurse', d.el).onclick = guard(async () => { const r = await api('/nurses', { method: 'POST', body: { fromLead: l.id } }); d.close(); toast('Nurse profile created as a draft'); location.hash = '#/nurses/' + r.id; });
   $('#ldel', d.el).onclick = guard(async () => { if (!confirm('Delete this lead permanently?')) return; await api('/leads/' + l.id, { method: 'DELETE' }); leads.splice(leads.indexOf(l), 1); redraw(); d.close(); toast('Lead deleted'); });
 }
 
@@ -518,7 +521,7 @@ PAGES.team = async (c) => {
   c.innerHTML = `<div class="head"><div><h1>Team & account</h1><p>Change your password and give your staff their own login.</p></div></div>
   <div class="cards c11"><form class="card" id="pwf"><h2>Change your password</h2><p class="sub">Signed in as <b>${esc(me)}</b> (${esc(role)}).</p><label class="f">Current password<input type="password" name="current" required autocomplete="current-password"></label><label class="f">New password <small>(10+ characters)</small><input type="password" name="password" required minlength="10" autocomplete="new-password"></label><button class="btn primary">Update password</button></form>
   <form class="card" id="emf"><h2>Password reset email</h2><p class="sub">If you forget your password, a reset link is sent here.</p><label class="f">Your email<input type="email" name="email" value="${esc((users.find((u) => u.username === me) || {}).email || '')}" autocomplete="email"></label><button class="btn">Save email</button></form>
-  <div class="card"><h2>Team members</h2><p class="sub">Editors can do everything except manage the team.</p><div class="tablewrap"><table><thead><tr><th>Username</th><th>Role</th><th>Added</th><th></th></tr></thead><tbody>${users.map((u) => `<tr><td><b>${esc(u.username)}</b></td><td>${esc(u.role)}</td><td>${u.created ? new Date(u.created).toLocaleDateString('en-GB') : ''}</td><td>${role === 'owner' && u.username !== me ? `<button class="btn sm danger" data-rm="${esc(u.username)}">Remove</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
+  <div class="card"><h2>Team members</h2><p class="sub">Editors can do everything except manage the team.</p><div class="tablewrap"><table><thead><tr><th>Username</th><th>Role</th><th>Added</th><th>Private nurse details</th><th></th></tr></thead><tbody>${users.map((u) => `<tr><td><b>${esc(u.username)}</b></td><td>${esc(u.role)}</td><td>${u.created ? new Date(u.created).toLocaleDateString('en-GB') : ''}</td><td>${u.role === 'owner' ? 'Always' : role === 'owner' ? `<label class="tick"><input type="checkbox" data-priv="${esc(u.username)}"${u.privateAccess ? ' checked' : ''}> Can see</label>` : (u.privateAccess ? 'Yes' : 'No')}</td><td>${role === 'owner' && u.username !== me ? `<button class="btn sm danger" data-rm="${esc(u.username)}">Remove</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
   ${role === 'owner' ? `<br><form id="uf"><h3>Add a team member</h3><br><div class="grid2"><label class="f">Username<input name="username" required minlength="3" autocomplete="off"></label><label class="f">Role<select name="role"><option value="editor">Editor</option><option value="owner">Owner</option></select></label></div><label class="f">Email <small>(optional, for password reset)</small><input name="email" type="email" autocomplete="off"></label><label class="f">Temporary password <small>(10+ characters, they must change it at first sign-in)</small><input name="password" type="password" required minlength="10" autocomplete="new-password"></label><button class="btn">Add member</button></form>` : ''}</div></div>
   ${role === 'owner' ? `<br><form class="card" id="mlf"><h2>Email sending</h2><p class="sub">Needed for password reset emails. Use the SMTP details of a mailbox, for example a Hostinger email account (server smtp.hostinger.com, port 465) or Gmail with an app password (smtp.gmail.com, port 465).</p><div class="grid2"><label class="f">SMTP server<input name="host" placeholder="smtp.hostinger.com"></label><label class="f">Port<input name="port" type="number" placeholder="465"></label><label class="f">Mailbox login<input name="user" autocomplete="off"></label><label class="f">Mailbox password <small id="mlpass"></small><input name="pass" type="password" autocomplete="new-password"></label></div><label class="f">Send from <small>(optional, defaults to the mailbox login)</small><input name="from" type="email"></label><button class="btn primary">Save</button> <button class="btn" type="button" id="mltest">Send a test email to me</button></form>` : ''}
   <br><div class="card"><h2>Activity log</h2><p class="sub">Last changes made in this panel</p><ul class="feed" id="feed"></ul></div>`;
@@ -532,9 +535,165 @@ PAGES.team = async (c) => {
     $('#mltest').onclick = guard(async () => { await api('/mail/test', { method: 'POST', body: {} }); toast('Test email sent. Check your inbox.'); });
   }
   if ($('#uf')) $('#uf').onsubmit = guard(async (e) => { e.preventDefault(); await api('/users', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) }); toast('Member added'); PAGES.team(c); });
+  $$('[data-priv]', c).forEach((x) => (x.onchange = guard(async () => { await api('/users', { method: 'PUT', body: { username: x.dataset.priv, privateAccess: x.checked } }); toast(x.checked ? 'Access to private nurse details given' : 'Access removed'); })));
   c.onclick = guard(async (e) => { const b = e.target.closest('[data-rm]'); if (b && confirm('Remove ' + b.dataset.rm + '?')) { await api('/users', { method: 'DELETE', body: { username: b.dataset.rm } }); PAGES.team(c); } });
   const { activity } = await api('/activity');
   $('#feed').innerHTML = activity.slice(0, 40).map((a) => `<li><span>${esc(a.action)} <small>by ${esc(a.user)}</small></span><span>${dt(a.at)}</span></li>`).join('') || '<li>No activity yet</li>';
 };
+
+// ---------- nurses ----------
+let NOPT = null;
+const nOpts = async () => (NOPT ||= await api('/nurses/options'));
+const EXP = { expired: ['bad', 'PNMC expired'], soon: ['warn', 'Expires within 30 days'], later: ['warn', 'Expires within 60 days'], ok: ['ok', 'PNMC valid'], nodate: ['', 'No expiry date'], none: ['', 'No PNMC'] };
+const getP = (o, p) => p.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
+const setP = (o, p, v) => { const k = p.split('.'); let x = o; for (const s of k.slice(0, -1)) x = x[s] ||= {}; x[k.at(-1)] = v; };
+PAGES.nurses = async (c) => { const id = location.hash.split('/')[2]; return id ? nurseEditor(c, decodeURIComponent(id)) : nurseList(c); };
+
+async function nurseList(c) {
+  const { nurses, alerts } = await api('/nurses');
+  c.innerHTML = `<div class="head"><div><h1>Nurses</h1><p>Detailed nurse profiles. Public details go on the website after you publish; CNIC, phone, WhatsApp, address, social media, bank details and documents stay in this panel only.</p></div><button class="btn primary" id="nadd">Add nurse</button></div>
+  ${alerts.length ? `<div class="card nalert"><h2>PNMC registration alerts</h2><ul class="feed">${alerts.map((a) => `<li><span><a href="#/nurses/${esc(a.id)}"><b>${esc(a.name)}</b></a> <small>${esc(a.id)}</small></span><span class="badge ${EXP[a.state][0]}">${a.state === 'expired' ? 'Expired' : 'Expires'} ${esc(a.expiry)}</span></li>`).join('')}</ul></div><br>` : ''}
+  <div class="kpis"><div class="kpi"><div class="label">All nurses</div><div class="val">${nurses.length}</div></div><div class="kpi"><div class="label">Live on website</div><div class="val">${nurses.filter((n) => n.live).length}</div><div class="note">after the next publish</div></div><div class="kpi"><div class="label">Available now</div><div class="val">${nurses.filter((n) => n.immediate).length}</div></div><div class="kpi"><div class="label">PNMC alerts</div><div class="val">${alerts.length}</div></div></div>
+  <div class="filters"><input class="grow" id="nq" placeholder="Search name, ID, city..."><select id="ns"><option value="">All</option><option value="live">Live</option><option value="draft">Draft</option></select></div>
+  <div class="tablewrap"><table><thead><tr><th></th><th>Nurse</th><th>City</th><th>Status</th><th>PNMC</th><th>Checks</th><th>Profile</th></tr></thead><tbody id="nrows"></tbody></table></div>`;
+  const draw = () => {
+    const q = $('#nq').value.toLowerCase(), s = $('#ns').value;
+    const rows = nurses.filter((n) => (!q || [n.name, n.id, n.city, n.title].join(' ').toLowerCase().includes(q)) && (!s || (s === 'live' ? n.live : !n.live)));
+    $('#nrows').innerHTML = rows.length ? rows.map((n) => `<tr class="click" data-id="${esc(n.id)}"><td>${n.photo ? `<img class="nthumb" src="${esc(n.photo)}" alt="">` : '<span class="nthumb"></span>'}</td><td><b>${esc(n.name)}</b><br><small>${esc(n.id)} · ${esc(n.title || 'No title')}</small></td><td>${esc(n.city || '-')}</td><td><span class="badge ${n.live ? 'ok' : n.published ? 'warn' : ''}">${n.live ? 'Live' : n.published ? 'Incomplete' : 'Draft'}</span></td><td><span class="badge ${EXP[n.expiryState][0]}">${n.expiry ? esc(n.expiry) : EXP[n.expiryState][1]}</span></td><td>${n.checks} of 7</td><td><div class="progress"><i class="w${Math.round(n.complete / 10) * 10}"></i></div><small>${n.complete}%</small></td></tr>`).join('') : `<tr><td colspan="7" class="empty">${nurses.length ? 'No nurse matches.' : 'No nurses yet. Press "Add nurse" or open a nurse registration in the Leads inbox and press "Create nurse profile".'}</td></tr>`;
+    $$('#nrows tr.click').forEach((tr) => (tr.onclick = () => (location.hash = '#/nurses/' + tr.dataset.id)));
+  };
+  $('#nq').oninput = draw; $('#ns').onchange = draw; draw();
+  $('#nadd').onclick = guard(async () => { const name = prompt('Full name of the nurse'); if (!name) return; const r = await api('/nurses', { method: 'POST', body: { name } }); location.hash = '#/nurses/' + r.id; });
+}
+
+async function nurseEditor(c, id) {
+  const O = await nOpts();
+  let D = await api('/nurses/' + encodeURIComponent(id));
+  const N = D.nurse; let P = null;
+  const tabs = [['profile', 'Personal'], ['qual', 'Qualifications'], ['skills', 'Specializations & skills'], ['jobs', 'Employment'], ['checks', 'Verification'], ['avail', 'Availability & charges'], ['reviews', 'Reviews'], ...(D.canPrivate ? [['private', 'Private (admin only)'], ['docs', 'Documents (admin only)']] : []), ['shifts', 'Shifts & attendance']];
+  const inp = (k, label, type = 'text', extra = '') => `<label class="f">${label}<input data-k="${k}" type="${type}" value="${esc(getP(N, k) ?? '')}" ${extra}></label>`;
+  const pinp = (k, label, type = 'text', extra = '') => `<label class="f">${label}<input data-pk="${k}" type="${type}" value="${esc(getP(P, k) ?? '')}" ${extra}></label>`;
+  const sel = (k, label, list, cur = getP(N, k)) => `<label class="f">${label}<select data-k="${k}"><option value="">Choose</option>${list.map((x) => `<option${x === cur ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`;
+  const multi = (k, label, list) => `<div class="f"><b>${label}</b><div class="chk" data-multi="${k}">${list.map((x) => { const [v, t] = Array.isArray(x) ? x : [x, x]; return `<label><input type="checkbox" value="${esc(v)}"${(getP(N, k) || []).includes(v) ? ' checked' : ''}> ${esc(t)}</label>`; }).join('')}</div></div>`;
+  const tags = (k, label, help) => `<label class="f">${label} <small>${help || 'Separate with commas'}</small><input data-k="${k}" data-list="1" value="${esc((getP(N, k) || []).join(', '))}"></label>`;
+  // repeater: rows of small fields
+  const rep = (key, fields, rows, addLabel, priv) => `<div class="rep" data-rep="${key}"${priv ? ' data-priv="1"' : ''}>${(rows || []).map((r) => repRow(fields, r)).join('')}</div><button type="button" class="btn sm" data-add="${key}">${addLabel}</button>`;
+  const repRow = (fields, r = {}) => `<div class="rrow">${fields.map(([f, l, t, o]) => t === 'hidden' ? `<input type="hidden" data-f="${f}" value="${esc(r[f] ?? '')}">` : t === 'select' ? `<label class="f">${l}<select data-f="${f}"><option value=""></option>${o.map((x) => `<option${String(x) === String(r[f] ?? '') ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>` : t === 'check' ? `<label class="f ck"><input type="checkbox" data-f="${f}"${r[f] ? ' checked' : ''}> ${l}</label>` : t === 'area' ? `<label class="f wide">${l}<textarea data-f="${f}" rows="2">${esc(r[f] ?? '')}</textarea></label>` : `<label class="f">${l}<input data-f="${f}" type="${t || 'text'}" value="${esc(r[f] ?? '')}"></label>`).join('')}<button type="button" class="btn sm danger" data-rm-row title="Remove">Remove</button></div>`;
+  const STARS = ['', 5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1];
+  const F = {
+    degrees: [['degree', 'Degree or diploma', 'select', O.DEGREES], ['institute', 'Educational institute'], ['year', 'Year', 'number']],
+    certs: [['name', 'Certification'], ['issuer', 'Issued by'], ['year', 'Year', 'number']],
+    jobs: [['org', 'Hospital, clinic or company'], ['type', 'Type', 'select', O.ORG_TYPES], ['designation', 'Designation'], ['department', 'Department'], ['city', 'City'], ['from', 'From', 'month'], ['to', 'To (empty = present)', 'month']],
+    reviews: [['name', 'Name shown (first name)'], ['city', 'City'], ['date', 'Date', 'date'], ['overall', 'Overall', 'select', STARS], ['behaviour', 'Behaviour', 'select', STARS], ['punctuality', 'Punctuality', 'select', STARS], ['communication', 'Communication', 'select', STARS], ['skills', 'Nursing skills', 'select', STARS], ['text', 'Review text', 'area'], ['published', 'Show on website', 'check'], ['id', '', 'hidden'], ['source', '', 'hidden']],
+    payments: [['date', 'Date', 'date'], ['amount', 'Amount (PKR)', 'number'], ['type', 'Type'], ['note', 'Note']],
+    references: [['name', 'Referee name'], ['designation', 'Designation'], ['org', 'Organisation'], ['phone', 'Phone'], ['verified', 'Verified on', 'date'], ['note', 'Note']],
+  };
+  const photos = () => `<div class="nphotos">${N.photos.map((p, i) => `<div class="nph"><img src="${esc(p)}" alt=""><div>${i ? `<button type="button" class="btn sm" data-ph-left="${i}">Make ${i === 1 ? 'main' : 'earlier'}</button>` : '<span class="badge ok">Main photo</span>'}<button type="button" class="btn sm danger" data-ph-rm="${i}">Remove</button></div></div>`).join('')}<button type="button" class="nph add" id="phadd">+ Add photo</button></div><p class="sub">${N.photos.length >= O.MIN_PHOTOS ? `${N.photos.length} photos.` : `<b class="err">${N.photos.length} of ${O.MIN_PHOTOS} photos.</b> At least ${O.MIN_PHOTOS} are needed to publish.`} Use clear, recent photos in uniform. Do not upload the CNIC here: photos are public.</p>`;
+  const live = D.problems.length === 0 && N.published;
+  c.innerHTML = `<div class="head"><div><p><a href="#/nurses">&larr; All nurses</a></p><h1>${esc(N.name)} <small class="muted">${esc(N.id)}</small></h1><p>${live ? `<span class="badge ok">Live after publish</span> <a href="/nurses/${esc(N.slug)}/" target="_blank" rel="noopener">/nurses/${esc(N.slug)}/</a>` : '<span class="badge">Draft, not on the website</span>'} · Profile ${D.complete}% complete · <span class="badge ${EXP[D.expiryState][0]}">${EXP[D.expiryState][1]}</span></p></div><div class="actions"><label class="tick"><input type="checkbox" id="npub"${N.published ? ' checked' : ''}> Show on website</label><button class="btn primary" id="nsave">Save</button>${state.role === 'owner' ? '<button class="btn danger" id="ndel">Delete</button>' : ''}</div></div>
+  ${D.problems.length ? `<div class="card nwarn"><b>Before this profile can go live:</b><ul>${D.problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></div><br>` : ''}
+  <div class="tabs" id="ntabs">${tabs.map(([k, t], i) => `<button data-t="${k}" class="${i ? '' : 'on'}">${esc(t)}</button>`).join('')}</div>
+  <div class="card npanel" data-p="profile"><h2>Personal information</h2>
+   <div class="grid2">${inp('name', 'Full name')}${sel('title', 'Professional title', O.TITLES)}</div>
+   <div class="grid3"><label class="f">Nurse ID<input value="${esc(N.id)}" disabled></label>${sel('gender', 'Gender', ['Female', 'Male'])}${inp('birthYear', 'Year of birth <small>(age is shown, not the date)</small>', 'number', 'min="1950" max="2010"')}</div>
+   <div class="grid3">${sel('city', 'City', O.NURSE_CITIES)}${inp('experience', 'Years of experience', 'number', 'min="0" max="60"')}${inp('video', 'Video introduction <small>(YouTube link, can be unlisted)</small>', 'url')}</div>
+   ${tags('areas', 'Service areas', 'e.g. DHA, Gulberg, Johar Town')}${multi('languages', 'Languages spoken', O.LANGS)}
+   <label class="f">Professional introduction <small>(public, at least 80 characters, written in first person works well; no phone numbers)</small><textarea data-k="intro" rows="6">${esc(N.intro)}</textarea></label>
+   <h2>Photos</h2><div id="phbox">${photos()}</div></div>
+  <div class="card npanel" data-p="qual" hidden><h2>Professional qualifications</h2><h3>Education</h3>${rep('degrees', F.degrees, N.degrees, 'Add degree')}
+   <h3>PNMC registration</h3><div class="grid3">${inp('pnmcNo', 'PNMC registration number')}${inp('pnmcExpiry', 'Registration expiry date', 'date')}<label class="f ck"><input type="checkbox" data-k="hidePnmc"${N.hidePnmc ? ' checked' : ''}> Hide the number on the website</label></div>
+   <h3>First Aid, BLS and ACLS</h3><div class="grid3">${[['firstAid', 'First Aid'], ['bls', 'BLS'], ['acls', 'ACLS']].map(([k, l]) => `<div><label class="f ck"><input type="checkbox" data-k="lifeSupport.${k}.has"${N.lifeSupport?.[k]?.has ? ' checked' : ''}> ${l} certified</label>${inp(`lifeSupport.${k}.valid`, 'Valid until', 'month')}</div>`).join('')}</div>
+   <h3>Professional certifications</h3>${rep('certs', F.certs, N.certs, 'Add certification')}
+   <h3>Specialized training</h3>${tags('training', 'Training courses', 'One per line or separated by commas')}</div>
+  <div class="card npanel" data-p="skills" hidden><h2>Nursing specializations</h2>${multi('specs', 'Tick every area the nurse is trained and experienced in', O.SPECIALIZATIONS.map((s) => [s[0], s[1]]))}<h2>Clinical skills</h2>${multi('skills', 'Skills checked at interview', O.SKILLS)}${tags('otherSkills', 'Other skills')}</div>
+  <div class="card npanel" data-p="jobs" hidden><h2>Employment history</h2><p class="sub">Shown publicly: employer, designation, department and dates. Reference contacts go in the Private tab.</p>${rep('jobs', F.jobs, N.jobs, 'Add job')}</div>
+  <div class="card npanel" data-p="checks" hidden><h2>Verification and background checks</h2><p class="sub">Enter the date each check was completed. Leave it empty if it is not done; the website then shows it as not yet completed. Only tick checks your team has actually done.</p><div class="grid3">${O.CHECKS.map(([k, l]) => inp('checks.' + k, l, 'date')).join('')}</div><p class="sub">References verified is shown as a count, taken from the references in the Private tab that have a "Verified on" date.</p></div>
+  <div class="card npanel" data-p="avail" hidden><h2>Availability and charges</h2><div class="grid3"><label class="f ck"><input type="checkbox" data-k="avail.immediate"${N.avail?.immediate ? ' checked' : ''}> Available for immediate joining</label>${inp('avail.from', 'Or available from', 'date')}</div>
+   ${multi('avail.employment', 'Work type', O.EMPLOYMENT)}${multi('avail.shifts', 'Shift lengths', O.SHIFTS)}${multi('avail.timings', 'Day or night', O.TIMINGS)}
+   <div class="grid3">${inp('avail.hourly', 'Hourly charges (PKR, from)', 'number')}${inp('avail.daily', 'Daily charges per shift (PKR, from)', 'number')}${inp('avail.monthly', 'Monthly charges (PKR, from)', 'number')}</div>
+   ${tags('avail.locations', 'Preferred working locations')}${inp('avail.note', 'Short availability note (public)')}
+   <h3>Availability calendar</h3><p class="sub">Click dates to mark them booked or unavailable. Shown on the website for the next five weeks.</p><div id="ncal"></div></div>
+  <div class="card npanel" data-p="reviews" hidden><h2>Reviews and performance</h2><p class="sub">Add only real feedback from families who booked this nurse. Untick "Show on website" to keep a review internal.</p>
+   <div class="grid2">${inp('stats.assignments', 'Completed assignments', 'number')}${inp('stats.repeat', 'Repeat bookings', 'number')}</div><p class="sub">Shifts marked Completed in the Shifts tab: <b>${D.shiftsCompleted}</b></p>
+   ${D.feedback.length ? `<h3>Feedback sent from the website</h3><ul class="feed">${D.feedback.map((l) => `<li><span><b>${esc(l.fields.name || '')}</b> ${esc(l.fields.city || '')}: ${esc(l.fields.overall || '')} stars. ${esc((l.fields.review || '').slice(0, 140))}</span><button type="button" class="btn sm" data-fb="${esc(l.id)}">Add as review</button></li>`).join('')}</ul>` : ''}
+   <h3>Reviews</h3>${rep('reviews', F.reviews, N.reviews, 'Add review')}</div>
+  ${D.canPrivate ? `<div class="card npanel" data-p="private" hidden><div id="privbox"><p class="empty">Loading private details...</p></div></div><div class="card npanel" data-p="docs" hidden><div id="docbox"><p class="empty">Loading documents...</p></div></div>` : ''}
+  <div class="card npanel" data-p="shifts" hidden><h2>Shifts and attendance</h2><p class="sub">Saved straight away (no need to press Save). Internal only.</p>
+   <form id="shf" class="grid3"><label class="f">Date<input type="date" name="date" required></label><label class="f">Shift<select name="shift">${[...O.SHIFTS, ...O.TIMINGS].map((x) => `<option>${esc(x)}</option>`).join('')}</select></label><label class="f">Client or patient (internal)<input name="client"></label><label class="f">Check-in<input type="time" name="checkIn"></label><label class="f">Check-out<input type="time" name="checkOut"></label><label class="f">Status<select name="status">${O.SHIFT_STATUS.map((x) => `<option>${x}</option>`).join('')}</select></label><label class="f">Notes<input name="notes"></label><div><br><button class="btn primary">Add shift</button></div></form><div id="shlist"></div></div>`;
+
+  // tabs and lazy private load
+  $('#ntabs').onclick = guard(async (e) => { const b = e.target.closest('button'); if (!b) return; $$('#ntabs button').forEach((x) => x.classList.toggle('on', x === b)); $$('.npanel').forEach((p) => (p.hidden = p.dataset.p !== b.dataset.t)); if ((b.dataset.t === 'private' || b.dataset.t === 'docs') && !P) await loadPriv(); if (b.dataset.t === 'shifts') loadShifts(); });
+  async function loadPriv() {
+    const r = await api('/nurses/' + encodeURIComponent(id) + '?private=1'); P = r.private;
+    $('#privbox').innerHTML = `<h2>Private details <span class="badge warn">Admin only, never on the website</span></h2>
+     <div class="grid3">${pinp('cnic', 'CNIC number')}${pinp('dob', 'Date of birth', 'date')}${pinp('phone', 'Personal phone', 'tel')}${pinp('whatsapp', 'WhatsApp', 'tel')}${pinp('email', 'Email', 'email')}${pinp('city', 'Home city')}</div>
+     <label class="f">Complete residential address<textarea data-pk="address" rows="2">${esc(P.address)}</textarea></label>
+     <h3>Emergency contact</h3><div class="grid3">${pinp('emergency.name', 'Name')}${pinp('emergency.relation', 'Relation')}${pinp('emergency.phone', 'Phone', 'tel')}</div>
+     <h3>Social media</h3><div class="grid3">${['facebook', 'instagram', 'linkedin', 'tiktok', 'youtube', 'other'].map((k) => pinp('social.' + k, k[0].toUpperCase() + k.slice(1) + ' link', 'url')).join('')}</div>
+     <h3>Bank account</h3><div class="grid2">${pinp('bank.bank', 'Bank or wallet')}${pinp('bank.title', 'Account title')}${pinp('bank.account', 'Account number or IBAN')}${pinp('bank.method', 'Payment method')}</div>
+     <h3>Interview</h3><div class="grid2">${pinp('interviewDate', 'Interview date', 'date')}${pinp('interviewer', 'Interviewed by')}</div><label class="f">Internal interview notes<textarea data-pk="interview" rows="4">${esc(P.interview)}</textarea></label>
+     <h3>Professional references</h3>${rep('references', F.references, P.references, 'Add reference', true)}
+     <h3>Salary and payments</h3>${pinp('salary', 'Salary expectation (internal)')}${rep('payments', F.payments, P.payments, 'Add payment', true)}
+     <label class="f">Other internal notes<textarea data-pk="notes" rows="3">${esc(P.notes)}</textarea></label>`;
+    drawDocs();
+  }
+  function drawDocs() {
+    $('#docbox').innerHTML = `<h2>Private documents <span class="badge warn">Admin only</span></h2><p class="sub">CNIC copies, degrees, PNMC certificate, police verification, experience letters. Stored outside the public media folder and opened only by signed-in team members with private access. Every opening is written to the activity log.</p>
+     <div class="grid3"><label class="f">Document type<select id="dtype">${O.DOC_TYPES.map((x) => `<option>${esc(x)}</option>`).join('')}</select></label><label class="f">File (PDF, JPG, PNG or WEBP, up to 8 MB)<input type="file" id="dfile" accept=".pdf,.jpg,.jpeg,.png,.webp" multiple></label></div>
+     <div class="tablewrap"><table><thead><tr><th>Type</th><th>File</th><th>Added</th><th></th></tr></thead><tbody>${(P.docs || []).map((d) => `<tr><td><b>${esc(d.type)}</b></td><td>${esc(d.name)} <small>${Math.round(d.size / 1024)} KB</small></td><td>${dt(d.at)} <small>by ${esc(d.by)}</small></td><td><a class="btn sm" href="/api/admin/nurses/${esc(id)}/docs/${esc(d.file)}" target="_blank" rel="noopener">Open</a> <button class="btn sm danger" data-doc-rm="${esc(d.file)}">Delete</button></td></tr>`).join('') || '<tr><td colspan="4" class="empty">No documents yet.</td></tr>'}</tbody></table></div>`;
+    $('#dfile').onchange = guard(async (e) => {
+      for (const f of e.target.files) {
+        if (f.size > 8 * 1048576) { toast(f.name + ' is larger than 8 MB', true); continue; }
+        const r = await api('/nurses/' + encodeURIComponent(id) + '/docs', { method: 'POST', raw: true, body: f, headers: { 'Content-Type': 'application/octet-stream', 'X-Filename': encodeURIComponent(f.name), 'X-Doctype': encodeURIComponent($('#dtype').value) } });
+        P.docs = r.docs;
+      }
+      drawDocs(); toast('Document saved privately');
+    });
+  }
+  async function loadShifts(list) {
+    const sh = list || (await api('/nurses/' + encodeURIComponent(id) + '/shifts')).shifts;
+    const done = sh.filter((s) => s.status === 'Completed').length, absent = sh.filter((s) => s.status === 'Absent').length, late = sh.filter((s) => s.status === 'Late').length;
+    $('#shlist').innerHTML = `<div class="kpis"><div class="kpi"><div class="label">Completed</div><div class="val">${done}</div></div><div class="kpi"><div class="label">Late</div><div class="val">${late}</div></div><div class="kpi"><div class="label">Absent</div><div class="val">${absent}</div></div><div class="kpi"><div class="label">Attendance</div><div class="val">${done + late + absent ? Math.round(((done + late) / (done + late + absent)) * 100) + '%' : 'n/a'}</div></div></div>
+     <div class="tablewrap"><table><thead><tr><th>Date</th><th>Shift</th><th>Client</th><th>In</th><th>Out</th><th>Status</th><th>Notes</th><th></th></tr></thead><tbody>${sh.map((s) => `<tr><td>${esc(s.date)}</td><td>${esc(s.shift)}</td><td>${esc(s.client)}</td><td>${esc(s.checkIn)}</td><td>${esc(s.checkOut)}</td><td><select data-sh-st="${esc(s.id)}">${O.SHIFT_STATUS.map((x) => `<option${x === s.status ? ' selected' : ''}>${x}</option>`).join('')}</select></td><td>${esc(s.notes)}</td><td><button class="btn sm danger" data-sh-rm="${esc(s.id)}">Remove</button></td></tr>`).join('') || '<tr><td colspan="8" class="empty">No shifts logged yet.</td></tr>'}</tbody></table></div>`;
+    $$('[data-sh-st]').forEach((s) => (s.onchange = guard(async () => { const r = await api(`/nurses/${encodeURIComponent(id)}/shifts/${s.dataset.shSt}`, { method: 'PUT', body: { status: s.value } }); loadShifts(r.shifts); toast('Shift updated'); })));
+  }
+  $('#shf').onsubmit = guard(async (e) => { e.preventDefault(); const r = await api('/nurses/' + encodeURIComponent(id) + '/shifts', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) }); e.target.reset(); loadShifts(r.shifts); toast('Shift added'); });
+
+  // calendar of blocked dates
+  const blocked = new Set(N.avail?.blocked || []);
+  const drawCal = () => { const d0 = new Date(); d0.setHours(0, 0, 0, 0); const start = new Date(d0); start.setDate(d0.getDate() - ((d0.getDay() + 6) % 7)); let h = '<div class="ncal">' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((x) => `<b>${x}</b>`).join('');
+    for (let i = 0; i < 63; i++) { const d = new Date(start); d.setDate(start.getDate() + i); const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; h += d < d0 ? `<span class="past">${d.getDate()}</span>` : `<button type="button" data-day="${k}" class="${blocked.has(k) ? 'no' : ''}">${d.getDate() === 1 || i === 0 ? d.toLocaleString('en', { month: 'short' }) + ' ' : ''}${d.getDate()}</button>`; }
+    $('#ncal').innerHTML = h + '</div>'; };
+  drawCal();
+  $('#ncal').onclick = (e) => { const b = e.target.closest('[data-day]'); if (!b) return; blocked.has(b.dataset.day) ? blocked.delete(b.dataset.day) : blocked.add(b.dataset.day); b.classList.toggle('no'); };
+
+  // photos, repeaters, feedback, docs, shifts (one click handler)
+  const rowFields = (key) => F[key];
+  c.onclick = guard(async (e) => {
+    const t = e.target;
+    if (t.id === 'phadd') return pickMedia((u) => { if (!N.photos.includes(u)) N.photos.push(u); $('#phbox').innerHTML = photos(); });
+    if (t.dataset.phRm) { N.photos.splice(+t.dataset.phRm, 1); $('#phbox').innerHTML = photos(); return; }
+    if (t.dataset.phLeft) { const i = +t.dataset.phLeft; [N.photos[i - 1], N.photos[i]] = [N.photos[i], N.photos[i - 1]]; $('#phbox').innerHTML = photos(); return; }
+    if (t.dataset.add) { t.previousElementSibling.insertAdjacentHTML('beforeend', repRow(rowFields(t.dataset.add), t.dataset.add === 'reviews' ? { published: false, date: new Date().toISOString().slice(0, 10) } : {})); return; }
+    if (t.hasAttribute('data-rm-row')) { if (confirm('Remove this row?')) t.closest('.rrow').remove(); return; }
+    if (t.dataset.fb) { const l = D.feedback.find((x) => x.id === t.dataset.fb); const f = l.fields; $('[data-rep=reviews]').insertAdjacentHTML('beforeend', repRow(F.reviews, { name: (f.name || '').split(' ')[0], city: f.city, date: new Date(l.at).toISOString().slice(0, 10), overall: f.overall, behaviour: f.behaviour, punctuality: f.punctuality, communication: f.communication, skills: f.skills, text: f.review, published: false, source: 'lead ' + l.id })); toast('Added below. Tick "Show on website" after you confirm the booking, then Save.'); return; }
+    if (t.dataset.docRm) { if (!confirm('Delete this private document permanently?')) return; const r = await api(`/nurses/${encodeURIComponent(id)}/docs/${t.dataset.docRm}`, { method: 'DELETE' }); P.docs = r.docs; drawDocs(); toast('Document deleted'); return; }
+    if (t.dataset.shRm) { if (!confirm('Remove this shift?')) return; const r = await api(`/nurses/${encodeURIComponent(id)}/shifts/${t.dataset.shRm}`, { method: 'DELETE' }); loadShifts(r.shifts); return; }
+  });
+
+  const readRep = (box) => $$('.rrow', box).map((r) => Object.fromEntries($$('[data-f]', r).map((x) => [x.dataset.f, x.type === 'checkbox' ? x.checked : x.value])));
+  const collect = () => {
+    const n = JSON.parse(JSON.stringify(N));
+    $$('[data-k]', c).forEach((x) => setP(n, x.dataset.k, x.type === 'checkbox' ? x.checked : x.dataset.list ? x.value.split(/[,\n]/).map((s) => s.trim()).filter(Boolean) : x.value));
+    $$('[data-multi]', c).forEach((b) => setP(n, b.dataset.multi, $$('input:checked', b).map((x) => x.value)));
+    $$('[data-rep]:not([data-priv])', c).forEach((b) => (n[b.dataset.rep] = readRep(b)));
+    n.avail.blocked = [...blocked]; n.published = $('#npub').checked;
+    let p = null;
+    if (P) { p = JSON.parse(JSON.stringify(P)); $$('[data-pk]', c).forEach((x) => setP(p, x.dataset.pk, x.value)); $$('[data-rep][data-priv]', c).forEach((b) => (p[b.dataset.rep] = readRep(b))); }
+    return { nurse: n, ...(p ? { private: p } : {}) };
+  };
+  $('#nsave').onclick = guard(async () => { const r = await api('/nurses/' + encodeURIComponent(id), { method: 'PUT', body: collect() }); afterSave(r.nurse.published ? 'Nurse profile saved' : 'Saved as draft'); const cur = $('#ntabs button.on')?.dataset.t; await nurseEditor(c, id); $(`#ntabs [data-t="${cur}"]`)?.click(); });
+  if ($('#ndel')) $('#ndel').onclick = guard(async () => { if (!confirm(`Delete ${N.name} (${N.id}) with all private details and documents? This cannot be undone.`)) return; await api('/nurses/' + encodeURIComponent(id), { method: 'DELETE' }); afterSave('Nurse deleted'); location.hash = '#/nurses'; });
+}
 
 boot();
