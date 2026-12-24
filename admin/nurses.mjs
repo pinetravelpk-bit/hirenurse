@@ -310,7 +310,7 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
   async function publicRegister(req, res) {
     if (limited('reg:' + ipOf(req), 5, 60 * 60e3)) return send(res, 429, { error: 'Too many registrations from this connection. Please try again later.' });
     const b = await readJsonBody(req, 96 << 10);
-    if (b.website) return send(res, 200, { ok: true });
+    const trap = !!b.website; // hidden field: only flagged, a real nurse's browser may autofill it
     const n = cleanNurse({ ...(b.profile || {}), published: false, reviews: [], stats: {}, checks: {}, photos: [] }, { id: '', num: 0, created: Date.now() });
     const pv = cleanPrivate(b.private || {});
     if (pv.dob) n.birthYear = +pv.dob.slice(0, 4);
@@ -328,7 +328,7 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
     regs[id] = { at: Date.now(), profile, private: pv, photos, docs, nurse: '' };
     saveRegs();
     const deg = n.degrees[0];
-    addLead({ id, at: Date.now(), kind: 'register', status: 'new', page: plain(b.page, 300) || '/for-nurses/', device: deviceOf(req.headers['user-agent']), note: '', reg: true,
+    addLead({ id, at: Date.now(), kind: 'register', status: 'new', page: plain(b.page, 300) || '/for-nurses/', device: deviceOf(req.headers['user-agent']), note: trap ? 'Hidden spam field was filled. Check before calling.' : '', reg: true,
       fields: { name: n.name, phone: pv.phone, ...(pv.email ? { email: pv.email } : {}), city: n.city, qualification: deg ? deg.degree : '', experience: n.experience != null ? String(n.experience) : '', registration: n.pnmcNo, notes: `Full registration: ${n.title}, ${photos.length} photos, ${docs.length} document${docs.length === 1 ? '' : 's'}. Specializations: ${n.specs.map((k) => (SPECIALIZATIONS.find((x) => x[0] === k) || [, k])[1]).join(', ')}.` } });
     return send(res, 200, { ok: true, ref: 'R-' + id.slice(0, 6).toUpperCase() });
   }
