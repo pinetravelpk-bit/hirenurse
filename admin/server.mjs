@@ -214,7 +214,8 @@ function requestPublish(user) {
 }
 
 // ---------- nurse profiles (admin/nurses.mjs) ----------
-const nurseApi = createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, readBody, sniff, log, markDirty, getLeads: () => leads, mailReady, sendMail, getUsers: () => users, day });
+const nurseApi = createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, readBody, sniff, log, markDirty, getLeads: () => leads, mailReady, sendMail, getUsers: () => users, day, limited, ipOf, deviceOf: device,
+  addLead: (lead) => { leads.unshift(lead); leads = leads.slice(0, 20000); writeJson('leads.json', leads); } });
 
 // ---------- overview ----------
 function overview(user) {
@@ -421,7 +422,7 @@ async function admin(req, res, url) {
   const U = user.username;
 
   if (route === '/overview') return send(res, 200, overview(user));
-  if (route.startsWith('/nurses')) { const r = await nurseApi.handle(req, res, route, user, M); if (r !== false) return; }
+  if (route.startsWith('/nurses') || route.startsWith('/registrations/')) { const r = await nurseApi.handle(req, res, route, user, M); if (r !== false) return; }
   if (route === '/logs') {
     if (!roleOk(user, 'owner')) return send(res, 403, { error: 'Only the owner can see server logs.' });
     const d = [1, 7, 30].includes(+url.searchParams.get('days')) ? +url.searchParams.get('days') : 7;
@@ -439,7 +440,7 @@ async function admin(req, res, url) {
   if ((m = route.match(/^\/leads\/([a-f0-9]{12})$/))) {
     const l = leads.find((x) => x.id === m[1]); if (!l) return send(res, 404, { error: 'Not found' });
     if (M === 'PATCH') { const b = await readJsonBody(req); if (['new', 'contacted', 'won', 'lost'].includes(b.status)) l.status = b.status; if (b.note !== undefined) l.note = str(b.note, 3000); writeJson('leads.json', leads); return send(res, 200, l); }
-    if (M === 'DELETE') { leads = leads.filter((x) => x !== l); writeJson('leads.json', leads); log(U, 'Deleted a lead'); return send(res, 200, { ok: true }); }
+    if (M === 'DELETE') { leads = leads.filter((x) => x !== l); writeJson('leads.json', leads); await nurseApi.dropLead(l.id); log(U, 'Deleted a lead'); return send(res, 200, { ok: true }); }
   }
 
   // content
@@ -567,6 +568,8 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
     const p = url.pathname;
     if (p === '/api/lead' && req.method === 'POST') return await apiLead(req, res);
+    if (p === '/api/register/upload' && req.method === 'POST') return await nurseApi.publicUpload(req, res);
+    if (p === '/api/register' && req.method === 'POST') return await nurseApi.publicRegister(req, res);
     if (p === '/api/hit' && req.method === 'POST') return await apiHit(req, res);
     if (p.startsWith('/api/admin/') || p === '/api/admin') return await admin(req, res, url);
     if (p.startsWith('/media/')) return await serveMedia(req, res, p.slice(7));

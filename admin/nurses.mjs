@@ -109,11 +109,18 @@ function publicNurse(n, priv) {
   };
 }
 
-export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, readBody, sniff, log, markDirty, getLeads, mailReady, sendMail, getUsers, day }) {
+export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, readBody, sniff, log, markDirty, getLeads, mailReady, sendMail, getUsers, day, addLead, limited, ipOf, deviceOf }) {
   const PRIV_DIR = path.join(DATA, 'private', 'nurse-docs');
   let nurses = readJson('nurses.json', []);
   let priv = readJson('nurses-private.json', {});
   let shifts = readJson('nurse-shifts.json', []);
+  // Registrations sent from the public "Register as a Nurse" form. Private details and files are kept apart from leads.json.
+  const PENDING = path.join(DATA, 'private', 'pending'), REG_DIR = path.join(DATA, 'private', 'registrations'), MEDIA_DIR = path.join(DATA, 'uploads');
+  let regs = readJson('registrations.json', {});
+  const saveRegs = () => { writeJson('registrations.json', regs); try { fs.chmodSync(path.join(DATA, 'registrations.json'), 0o600); } catch {} };
+  const tokRe = /^[a-f0-9]{16}\.(jpg|png|webp|pdf)$/;
+  const sweepPending = async () => { try { for (const f of await fsp.readdir(PENDING)) { const st = await fsp.stat(path.join(PENDING, f)); if (Date.now() - st.mtimeMs > 24 * 36e5) await fsp.rm(path.join(PENDING, f), { force: true }); } } catch {} };
+  setInterval(sweepPending, 3 * 36e5).unref();
   const savePriv = () => { writeJson('nurses-private.json', priv); try { fs.chmodSync(path.join(DATA, 'nurses-private.json'), 0o600); } catch {} };
   const writePublic = () => writeJson('nurses-public.json', nurses.filter((n) => n.published && !publishProblems(n).length).map((n) => publicNurse(n, priv[n.id])));
   const saveAll = () => { writeJson('nurses.json', nurses); writePublic(); };
@@ -158,6 +165,20 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
       const base = { id: 'HN-N-' + String(numNext).padStart(4, '0'), num: numNext, created: Date.now() };
       let seed = { name: b.name }, p = {};
       const lead = b.fromLead && getLeads().find((l) => l.id === b.fromLead);
+      const reg = lead && regs[lead.id];
+      if (reg && reg.nurse && find(reg.nurse)) return send(res, 200, { ok: true, id: reg.nurse, existing: true });
+      if (reg) {
+        const n = cleanNurse({ ...reg.profile, photos: [] }, base); n.published = false;
+        await fsp.mkdir(MEDIA_DIR, { recursive: true });
+        const src = path.join(REG_DIR, lead.id);
+        for (const [i, t] of reg.photos.entries()) { const name = `${slugify(n.name) || 'nurse'}-${n.id.toLowerCase()}-${i + 1}-${crypto.randomBytes(2).toString('hex')}.${t.split('.').pop()}`; try { await fsp.copyFile(path.join(src, t), path.join(MEDIA_DIR, name)); n.photos.push('/media/' + name); } catch {} }
+        const P = { ...cleanPrivate({ ...reg.private, notes: `Created from website registration ${lead.id} on ${new Date(lead.at).toISOString().slice(0, 10)}.` }), docs: [] };
+        const ddir = path.join(PRIV_DIR, n.id); await fsp.mkdir(ddir, { recursive: true, mode: 0o700 });
+        for (const d of reg.docs) { const file = crypto.randomBytes(8).toString('hex') + '.' + d.token.split('.').pop(); try { await fsp.copyFile(path.join(src, d.token), path.join(ddir, file)); fs.chmodSync(path.join(ddir, file), 0o600); P.docs.push({ file, type: d.type, name: d.name || d.type, size: fs.statSync(path.join(ddir, file)).size, at: Date.now(), by: 'registration form' }); } catch {} }
+        nurses.push(n); priv[n.id] = P; reg.nurse = n.id; saveAll(); savePriv(); saveRegs();
+        log(U, `Created nurse ${n.name} (${n.id}) from registration ${lead.id}`);
+        return send(res, 200, { ok: true, id: n.id });
+      }
       if (lead) {
         const f = lead.fields || {};
         seed = { name: f.name, city: NURSE_CITIES.includes(f.city) ? f.city : '', experience: f.experience, pnmcNo: f.registration, degrees: f.qualification ? [{ degree: f.qualification }] : [], intro: '' };
@@ -257,9 +278,61 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
       }
       if (M === 'DELETE' && m[2]) { shifts = shifts.filter((x) => x.id !== m[2]); writeJson('nurse-shifts.json', shifts); log(U, `Removed a shift of ${n.id}`); return send(res, 200, { ok: true, shifts: shifts.filter((x) => x.nurse === n.id) }); }
     }
+    if ((m = route.match(/^\/registrations\/([a-f0-9]{12})(?:\/file\/([a-f0-9]{16}\.(?:jpg|png|webp|pdf)))?$/)) && M === 'GET') {
+      const r = regs[m[1]]; if (!r) return send(res, 404, { error: 'No full registration for this lead.' });
+      if (m[2]) {
+        const isPhoto = r.photos.includes(m[2]); const doc = r.docs.find((d) => d.token === m[2]);
+        if (!isPhoto && !doc) return send(res, 404, { error: 'Not found' });
+        if (doc && !canPrivate(user)) return send(res, 403, { error: 'You do not have access to private documents.' });
+        if (doc) log(U, `Opened a registration document (${doc.type}) of lead ${m[1]}`);
+        try { const b = await fsp.readFile(path.join(REG_DIR, m[1], m[2])); return send(res, 200, b, { 'Content-Type': { pdf: 'application/pdf', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[m[2].split('.').pop()], 'Cache-Control': 'no-store, private', 'X-Content-Type-Options': 'nosniff' }); } catch { return send(res, 404, { error: 'File missing.' }); }
+      }
+      const priv = canPrivate(user);
+      if (priv) log(U, `Viewed private registration details of lead ${m[1]}`);
+      return send(res, 200, { profile: r.profile, photos: r.photos, docs: priv ? r.docs : r.docs.map((d) => ({ type: d.type })), private: priv ? r.private : null, nurse: r.nurse, canPrivate: priv });
+    }
     return false;
   }
   const url_flag = (req, k) => new URL(req.url, 'http://x').searchParams.get(k) === '1';
 
-  return { handle, alerts, count: () => ({ total: nurses.length, live: nurses.filter((n) => n.published && !publishProblems(n).length).length }), canPrivate };
+  // ---- public: registration uploads (photos and documents go to a private folder, never to /media) ----
+  async function publicUpload(req, res) {
+    if (limited('regup:' + ipOf(req), 30, 60 * 60e3)) return send(res, 429, { error: 'Too many uploads. Please try again in an hour.' });
+    const buf = await readBody(req, 6 << 20); const ext = sniff(buf);
+    const kind = req.headers['x-kind'] === 'photo' ? 'photo' : 'doc';
+    if (!ext || (kind === 'photo' && ext === 'pdf')) return send(res, 400, { error: kind === 'photo' ? 'Photos must be JPG, PNG or WEBP.' : 'Documents must be PDF, JPG, PNG or WEBP.' });
+    await fsp.mkdir(PENDING, { recursive: true, mode: 0o700 });
+    const token = crypto.randomBytes(8).toString('hex') + '.' + ext;
+    await fsp.writeFile(path.join(PENDING, token), buf, { mode: 0o600 });
+    return send(res, 200, { token });
+  }
+  // ---- public: the full registration ----
+  async function publicRegister(req, res) {
+    if (limited('reg:' + ipOf(req), 5, 60 * 60e3)) return send(res, 429, { error: 'Too many registrations from this connection. Please try again later.' });
+    const b = await readJsonBody(req, 96 << 10);
+    if (b.website) return send(res, 200, { ok: true });
+    const n = cleanNurse({ ...(b.profile || {}), published: false, reviews: [], stats: {}, checks: {}, photos: [] }, { id: '', num: 0, created: Date.now() });
+    const pv = cleanPrivate(b.private || {});
+    if (pv.dob) n.birthYear = +pv.dob.slice(0, 4);
+    const photos = [...new Set((b.photos || []).filter((t) => tokRe.test(t) && !t.endsWith('.pdf')))].slice(0, 8);
+    const docs = (b.docs || []).filter((d) => d && tokRe.test(d.token)).slice(0, 15).map((d) => ({ token: d.token, type: DOC_TYPES.includes(d.type) ? d.type : 'Other', name: plain(d.name, 80) }));
+    const miss = [];
+    if (!n.name) miss.push('full name'); if (!pv.phone) miss.push('phone number'); if (!n.gender) miss.push('gender'); if (!n.city) miss.push('city'); if (!n.title) miss.push('professional title');
+    if (!pv.cnic) miss.push('CNIC number'); if (!n.specs.length) miss.push('at least one specialization'); if (photos.length < MIN_PHOTOS) miss.push(`${MIN_PHOTOS} photos`); if (!b.consent) miss.push('your consent');
+    if (miss.length) return send(res, 400, { error: 'Please add: ' + miss.join(', ') + '.' });
+    for (const t of [...photos, ...docs.map((d) => d.token)]) if (!fs.existsSync(path.join(PENDING, t))) return send(res, 400, { error: 'An upload expired. Please upload the files again.' });
+    const id = crypto.randomBytes(6).toString('hex');
+    const dir = path.join(REG_DIR, id); await fsp.mkdir(dir, { recursive: true, mode: 0o700 });
+    for (const t of [...photos, ...docs.map((d) => d.token)]) await fsp.rename(path.join(PENDING, t), path.join(dir, t));
+    const { id: _i, num: _n, slug: _s, published: _p, reviews: _r, stats: _st, checks: _c, photos: _ph, created: _cr, updated: _u, ...profile } = n;
+    regs[id] = { at: Date.now(), profile, private: pv, photos, docs, nurse: '' };
+    saveRegs();
+    const deg = n.degrees[0];
+    addLead({ id, at: Date.now(), kind: 'register', status: 'new', page: plain(b.page, 300) || '/for-nurses/', device: deviceOf(req.headers['user-agent']), note: '', reg: true,
+      fields: { name: n.name, phone: pv.phone, ...(pv.email ? { email: pv.email } : {}), city: n.city, qualification: deg ? deg.degree : '', experience: n.experience != null ? String(n.experience) : '', registration: n.pnmcNo, notes: `Full registration: ${n.title}, ${photos.length} photos, ${docs.length} document${docs.length === 1 ? '' : 's'}. Specializations: ${n.specs.map((k) => (SPECIALIZATIONS.find((x) => x[0] === k) || [, k])[1]).join(', ')}.` } });
+    return send(res, 200, { ok: true, ref: 'R-' + id.slice(0, 6).toUpperCase() });
+  }
+  const dropLead = async (leadId) => { if (regs[leadId]) { delete regs[leadId]; saveRegs(); await fsp.rm(path.join(REG_DIR, leadId), { recursive: true, force: true }); } };
+
+  return { handle, publicUpload, publicRegister, dropLead, alerts, count: () => ({ total: nurses.length, live: nurses.filter((n) => n.published && !publishProblems(n).length).length }), canPrivate };
 }

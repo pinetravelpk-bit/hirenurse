@@ -309,10 +309,11 @@ function openLead(l, leads, redraw) {
   <dl class="kv">${Object.entries(l.fields).map(([k, v]) => `<dt>${esc(FIELD[k] || k)}</dt><dd>${esc(v)}</dd>`).join('')}<dt>Sent from page</dt><dd>${l.page ? `<a href="${esc(l.page)}" target="_blank" rel="noopener">${esc(l.page)}</a>` : '-'}</dd><dt>Device</dt><dd>${esc(l.device || '-')}</dd></dl>
   <label class="f">Status</label><div class="tabs" id="lst">${STATUS.map((s) => `<button data-s="${s}" class="${l.status === s ? 'on' : ''}">${s[0].toUpperCase() + s.slice(1)}</button>`).join('')}</div>
   <label class="f">Notes for your team<textarea id="lnote" placeholder="Called on Monday, family wants a female nurse for night shift...">${esc(l.note)}</textarea></label>
-  ${['register', 'cv'].includes(l.kind) ? '<div class="actions"><button class="btn" id="lnurse">Create nurse profile from this lead</button></div>' : ''}<div class="actions"><button class="btn primary" id="lsave">Save notes</button><button class="btn danger" id="ldel">Delete lead</button></div>`);
+  ${l.reg ? '<div id="lreg"><p class="empty">Loading the full registration...</p></div>' : ''}${['register', 'cv'].includes(l.kind) ? '<div class="actions"><button class="btn" id="lnurse">Create nurse profile from this lead</button></div>' : ''}<div class="actions"><button class="btn primary" id="lsave">Save notes</button><button class="btn danger" id="ldel">Delete lead</button></div>`);
   const upd = guard(async (body) => { Object.assign(l, await api('/leads/' + l.id, { method: 'PATCH', body })); redraw(); toast('Lead updated'); });
   $('#lst', d.el).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $$('#lst button', d.el).forEach((x) => x.classList.toggle('on', x === b)); upd({ status: b.dataset.s }); };
   $('#lsave', d.el).onclick = () => upd({ note: $('#lnote', d.el).value });
+  if (l.reg) showRegistration(l, d);
   if ($('#lnurse', d.el)) $('#lnurse', d.el).onclick = guard(async () => { const r = await api('/nurses', { method: 'POST', body: { fromLead: l.id } }); d.close(); toast('Nurse profile created as a draft'); location.hash = '#/nurses/' + r.id; });
   $('#ldel', d.el).onclick = guard(async () => { if (!confirm('Delete this lead permanently?')) return; await api('/leads/' + l.id, { method: 'DELETE' }); leads.splice(leads.indexOf(l), 1); redraw(); d.close(); toast('Lead deleted'); });
 }
@@ -540,6 +541,21 @@ PAGES.team = async (c) => {
   const { activity } = await api('/activity');
   $('#feed').innerHTML = activity.slice(0, 40).map((a) => `<li><span>${esc(a.action)} <small>by ${esc(a.user)}</small></span><span>${dt(a.at)}</span></li>`).join('') || '<li>No activity yet</li>';
 };
+
+// full "Register as a Nurse" submissions: profile, photos, and (with private access) documents and private details
+async function showRegistration(l, d) {
+  const box = $('#lreg', d.el); if (!box) return;
+  let r; try { r = await api('/registrations/' + l.id); } catch (e) { box.innerHTML = `<p class="empty">${esc(e.message)}</p>`; return; }
+  const O = await nOpts(); const lab = (list, k) => (list.find((x) => x[0] === k) || [, k])[1];
+  const P = r.profile, V = r.private, file = (t) => `/api/admin/registrations/${l.id}/file/${t}`;
+  const kv = (rows) => `<dl class="kv">${rows.filter((x) => x[1]).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+  box.innerHTML = `<h3>Full registration</h3><div class="nphotos">${r.photos.map((t) => `<a class="nph" href="${file(t)}" target="_blank" rel="noopener"><img src="${file(t)}" alt=""></a>`).join('')}</div>
+   ${kv([['Title', P.title], ['Gender', P.gender], ['City', P.city], ['Areas', (P.areas || []).join(', ')], ['Languages', (P.languages || []).join(', ')], ['Experience', P.experience != null ? P.experience + ' years' : ''], ['Education', (P.degrees || []).map((x) => [x.degree, x.institute, x.year].filter(Boolean).join(', ')).join(' | ')], ['PNMC', [P.pnmcNo, P.pnmcExpiry && 'valid until ' + P.pnmcExpiry].filter(Boolean).join(', ')], ['Life support', Object.entries(P.lifeSupport || {}).filter(([, v]) => v.has).map(([k, v]) => k.toUpperCase() + (v.valid ? ' (' + v.valid + ')' : '')).join(', ')], ['Certifications', (P.certs || []).map((c) => c.name).join(', ')], ['Training', (P.training || []).join(', ')], ['Specializations', (P.specs || []).map((k) => lab(O.SPECIALIZATIONS, k)).join(', ')], ['Clinical skills', (P.skills || []).map((k) => lab(O.SKILLS, k)).concat(P.otherSkills || []).join(', ')], ['Jobs', (P.jobs || []).map((j) => `${j.designation || ''} at ${j.org} (${j.from || '?'} to ${j.to || 'present'})`).join(' | ')], ['Availability', [P.avail?.immediate ? 'Immediate' : P.avail?.from ? 'From ' + P.avail.from : '', ...(P.avail?.employment || []), ...(P.avail?.shifts || []), ...(P.avail?.timings || [])].filter(Boolean).join(', ')], ['Preferred locations', (P.avail?.locations || []).join(', ')], ['Video', P.video], ['Introduction', P.intro]])}
+   ${V ? `<h3>Private details <span class="badge warn">Admin only</span></h3>${kv([['CNIC', V.cnic], ['Date of birth', V.dob], ['WhatsApp', V.whatsapp], ['Home town', V.city], ['Address', V.address], ['Emergency contact', [V.emergency?.name, V.emergency?.relation, V.emergency?.phone].filter(Boolean).join(', ')], ['Expected salary', V.salary], ['References', (V.references || []).map((x) => [x.name, x.designation, x.org, x.phone].filter(Boolean).join(', ')).join(' | ')], ['Social media', Object.values(V.social || {}).filter(Boolean).join(' ')]])}
+   <h3>Documents</h3>${r.docs.length ? `<ul class="feed">${r.docs.map((x) => `<li><span><b>${esc(x.type)}</b> ${esc(x.name || '')}</span><a class="btn sm" href="${file(x.token)}" target="_blank" rel="noopener">Open</a></li>`).join('')}</ul>` : '<p class="sub">No documents uploaded.</p>'}` : `<p class="sub">${r.docs.length} private document(s) and private details are hidden. The owner can give you access on the Team page.</p>`}
+   ${r.nurse ? `<p><a class="btn" href="#/nurses/${esc(r.nurse)}">Open nurse profile ${esc(r.nurse)}</a></p>` : ''}`;
+  const b = $('#lnurse', d.el); if (b) b.textContent = r.nurse ? 'Open the nurse profile' : 'Create nurse profile with photos and documents';
+}
 
 // ---------- nurses ----------
 let NOPT = null;

@@ -109,3 +109,41 @@ try{if(!navigator.webdriver&&!location.pathname.startsWith('/admin')){const b=JS
  $$('[data-np-exp]').forEach(el=>{if(new Date(el.dataset.npExp)<new Date()){if(el.classList.contains('np-badge')){el.className='np-badge warn';el.textContent='PNMC renewal pending'}else el.textContent+=' (renewal pending)'}});
  sync();
 })();
+
+/* nurse registration form: steps, uploads (private), submit to /api/register */
+(()=>{
+ const form=document.querySelector('[data-np-reg]');if(!form)return;
+ const $=(s,r=form)=>r.querySelector(s),$$=(s,r=form)=>[...r.querySelectorAll(s)];
+ const steps=$$('[data-nr-step]'),N=steps.length,MIN=3;let cur=0,busy=0;const photos=[],docs={};
+ const err=(m)=>{$('[data-nr-error]').textContent=m||''};
+ const show=(i)=>{cur=i;steps.forEach((s,k)=>s.hidden=k!==i);$$('[data-nr-dot]').forEach((d,k)=>{d.toggleAttribute('aria-current',k===i);d.classList.toggle('done',k<i)});if(i===cur)$$('[data-nr-dot]')[i].setAttribute('aria-current','step');
+  $('[data-nr-back]').hidden=!i;$('[data-nr-next]').hidden=i===N-1;$('[data-nr-submit]').hidden=i!==N-1;$('[data-nr-count]').textContent=`Step ${i+1} of ${N}`;err('');form.scrollIntoView({behavior:'smooth',block:'start'})};
+ const check=(i)=>{if(i===N-1){if(busy){err('Please wait, files are still uploading.');return false}if(photos.length<MIN){err(`Please upload at least ${MIN} photos.`);return false}}
+  const bad=$$('input,select,textarea',steps[i]).find(x=>x.name!=='consent'&&!x.checkValidity());if(bad){const t=bad.closest('label')?.querySelector('.nr-l');err((t?t.textContent.replace('*','').trim():'This field')+': '+(bad.validity.valueMissing?'please fill this in.':'please check the format.'));bad.focus();return false}
+  if(i===2&&!$$('[name="p.specs"]:checked').length){err('Tick at least one specialization.');return false}
+  return true};
+ $('[data-nr-next]').onclick=()=>{if(check(cur))show(cur+1)};$('[data-nr-back]').onclick=()=>show(cur-1);
+ // shrink big phone photos before upload
+ const shrink=(file,max)=>new Promise(res=>{if(!/^image\//.test(file.type)||file.size<900*1024)return res(file);const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res(b||file),'image/jpeg',.86)};img.onerror=()=>res(file);img.src=u});
+ const upload=async(file,kind)=>{const body=await shrink(file,kind==='photo'?1600:2200);if(body.size>6*1048576)throw new Error(file.name+' is larger than 6 MB.');const r=await fetch('/api/register/upload',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Kind':kind},body});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Upload failed. Please try again.');return j.token};
+ const drawPhotos=()=>{$('[data-nr-thumbs]').innerHTML=photos.map((p,i)=>`<figure><img src="${p.url}" alt="Photo ${i+1}"><button type="button" data-nr-rm="${i}" aria-label="Remove photo ${i+1}">&times;</button>${i?'':'<figcaption>Main</figcaption>'}</figure>`).join('');$('[data-nr-photo-count]').textContent=`${photos.length} of ${MIN} photos${photos.length>=MIN?' (done)':''}`};
+ $('#nr-photo-input').onchange=async(e)=>{const files=[...e.target.files].slice(0,8-photos.length);e.target.value='';err('');busy++;$('[data-nr-photo-count]').textContent='Uploading...';
+  try{for(const f of files){const token=await upload(f,'photo');photos.push({token,url:URL.createObjectURL(f)});drawPhotos()}}catch(x){err(x.message)}finally{busy--;drawPhotos()}};
+ $('[data-nr-thumbs]').onclick=(e)=>{const b=e.target.closest('[data-nr-rm]');if(b){photos.splice(+b.dataset.nrRm,1);drawPhotos()}};
+ $$('[data-nr-doc]').forEach(inp=>inp.onchange=async()=>{const st=$('[data-nr-doc-state]',inp.closest('.nr-doc'));const f=inp.files[0];if(!f){delete docs[inp.dataset.nrDoc];st.textContent='';return}busy++;st.textContent='Uploading...';try{docs[inp.dataset.nrDoc]={token:await upload(f,'doc'),type:inp.dataset.nrDoc,name:f.name};st.textContent='Uploaded';st.className='ok'}catch(x){st.textContent=x.message;st.className='bad';inp.value=''}finally{busy--}});
+ const val=(n)=>(form.elements[n]?.value||'').trim(),list=(n)=>val(n).split(/[,\n]/).map(x=>x.trim()).filter(Boolean),many=(n)=>$$(`[name="${n}"]:checked`).map(x=>x.value),on=(n)=>!!form.elements[n]?.checked;
+ form.addEventListener('submit',async(e)=>{e.preventDefault();if(!check(cur))return;if(!on('consent')){err('Please tick the consent box.');return}
+  const profile={name:val('p.name'),gender:val('p.gender'),city:val('p.city'),areas:list('p.areas'),languages:many('p.languages'),title:val('p.title'),experience:val('p.experience'),
+   degrees:[0,1].map(i=>({degree:val(`deg${i}.degree`),institute:val(`deg${i}.institute`),year:val(`deg${i}.year`)})).filter(d=>d.degree),pnmcNo:val('p.pnmcNo'),pnmcExpiry:val('p.pnmcExpiry'),
+   lifeSupport:Object.fromEntries(['firstAid','bls','acls'].map(k=>[k,{has:on(`ls.${k}`),valid:val(`ls.${k}.valid`)}])),certs:val('p.certs').split('\n').map(x=>x.trim()).filter(Boolean).map(l=>{const [name,issuer,year]=l.split(',').map(x=>x.trim());return{name,issuer,year}}),training:val('p.training').split('\n').map(x=>x.trim()).filter(Boolean),
+   specs:many('p.specs'),skills:many('p.skills'),otherSkills:list('p.otherSkills'),jobs:[0,1,2].map(i=>({org:val(`job${i}.org`),type:val(`job${i}.type`),designation:val(`job${i}.designation`),department:val(`job${i}.department`),city:val(`job${i}.city`),from:val(`job${i}.from`),to:val(`job${i}.to`)})).filter(j=>j.org),
+   avail:{immediate:on('a.immediate'),from:val('a.from'),employment:many('a.employment'),shifts:many('a.shifts'),timings:many('a.timings'),locations:list('a.locations'),note:many('a.settings').length?'Wants: '+many('a.settings').join(', '):''},intro:val('p.intro'),video:val('p.video')};
+  const priv={phone:val('v.phone'),whatsapp:val('v.whatsapp'),email:val('v.email'),cnic:val('v.cnic'),dob:val('v.dob'),city:val('v.city'),address:val('v.address'),emergency:{name:val('v.emergency.name'),relation:val('v.emergency.relation'),phone:val('v.emergency.phone')},salary:val('v.salary'),
+   social:Object.fromEntries(['facebook','instagram','linkedin','tiktok'].map(k=>[k,val(`v.social.${k}`)])),references:[0,1].map(i=>({name:val(`ref${i}.name`),designation:val(`ref${i}.designation`),org:val(`ref${i}.org`),phone:val(`ref${i}.phone`)})).filter(r=>r.name)};
+  const btn=$('[data-nr-submit]');btn.disabled=true;err('');$('[data-nr-count]').textContent='Sending...';
+  try{const r=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile,private:priv,photos:photos.map(p=>p.token),docs:Object.values(docs),consent:true,page:location.pathname,website:val('website')})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Could not send. Please try again.');
+   try{window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:'generate_lead',form:'register_full',city:profile.city})}catch{}
+   steps.forEach(s=>s.hidden=true);$('.nr-nav').hidden=true;$('.nr-steps').hidden=true;$('[data-nr-ref]').textContent=j.ref||'';$('[data-nr-done]').hidden=false;form.scrollIntoView({behavior:'smooth',block:'start'})}
+  catch(x){err(x.message);$('[data-nr-count]').textContent=`Step ${cur+1} of ${N}`}finally{btn.disabled=false}});
+ $$('[data-nr-dot]').forEach((d,k)=>d.onclick=()=>{if(k<cur)show(k);else{for(let i=cur;i<k;i++){if(!check(i)){show(i);check(i);return}}show(k)}});
+})();
