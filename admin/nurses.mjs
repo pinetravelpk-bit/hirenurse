@@ -162,6 +162,13 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
       const leadIds = new Set(getLeads().map((l) => l.id));
       const pending = Object.entries(regs).filter(([id, r]) => leadIds.has(id) && !(r.nurse && find(r.nurse))).sort((x, y) => y[1].at - x[1].at)
         .map(([id, r]) => ({ id, at: r.at, name: r.profile.name, city: r.profile.city, title: r.profile.title, specs: r.profile.specs.length, photos: r.photos.length, docs: r.docs.length }));
+      const done = new Set(Object.values(priv).map((p) => (/website (?:lead|registration) ([a-f0-9]{12})/.exec(p.notes || '') || [])[1]).filter(Boolean));
+      for (const l of getLeads()) {
+        if (!['register', 'cv'].includes(l.kind) || regs[l.id] || l.status === 'lost' || (l.nurse && find(l.nurse)) || done.has(l.id)) continue;
+        const f = l.fields || {};
+        pending.push({ id: l.id, at: l.at, name: f.name || 'No name', city: f.city || '', title: f.qualification || (l.kind === 'cv' ? 'CV' : ''), short: true, photos: 0, docs: 0 });
+      }
+      pending.sort((x, y) => y.at - x.at);
       return send(res, 200, { nurses: nurses.map(summary), pending, alerts: alerts(), canPrivate: canPrivate(user) });
     }
     if (route === '/nurses' && M === 'POST') {
@@ -192,6 +199,7 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
       if (!plain(seed.name, 80)) return send(res, 400, { error: 'Add the nurse\x27s name.' });
       const n = cleanNurse(seed, base); n.published = false;
       nurses.push(n); priv[n.id] = cleanPrivate(p); saveAll(); savePriv();
+      if (lead) { lead.nurse = n.id; writeJson('leads.json', getLeads()); }
       log(U, `Added nurse ${n.name} (${n.id})`);
       return send(res, 200, { ok: true, id: n.id });
     }
