@@ -904,3 +904,9 @@ footer .footer-grid a{display:block}
  .icon-visual{display:none}
 }
 @media (max-width:480px){footer .footer-grid{grid-template-columns:1fr 1fr;gap:22px 16px}footer .footer-grid>div:first-child{grid-column:1/-1}.footer-grid a:not(.logo),.footer-grid button:not(.btn){font-size:13.5px}}
+
+/* registration: folded optional details */
+.nr-more{margin:18px 0 6px;border:1px dashed #b7dfe5;border-radius:14px;padding:4px 14px;background:#f7fcfd}
+.nr-more summary{cursor:pointer;font-weight:700;color:#006a73;padding:12px 0;min-height:44px;list-style-position:inside}
+.nr-more[open]{padding-bottom:14px}
+.nr-more[open] summary{border-bottom:1px solid #dcedf0;margin-bottom:10px}

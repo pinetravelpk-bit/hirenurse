@@ -159,16 +159,7 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
     let m;
     if (route === '/nurses/options' && M === 'GET') return send(res, 200, { SPECIALIZATIONS, SKILLS, CHECKS, DEGREES, TITLES, EMPLOYMENT, SHIFTS, TIMINGS, ORG_TYPES, LANGS, SHIFT_STATUS, RATING_KEYS, NURSE_CITIES, MIN_PHOTOS, DOC_TYPES });
     if (route === '/nurses' && M === 'GET') {
-      const leadIds = new Set(getLeads().map((l) => l.id));
-      const pending = Object.entries(regs).filter(([id, r]) => leadIds.has(id) && !(r.nurse && find(r.nurse))).sort((x, y) => y[1].at - x[1].at)
-        .map(([id, r]) => ({ id, at: r.at, name: r.profile.name, city: r.profile.city, title: r.profile.title, specs: r.profile.specs.length, photos: r.photos.length, docs: r.docs.length }));
-      const done = new Set(Object.values(priv).map((p) => (/website (?:lead|registration) ([a-f0-9]{12})/.exec(p.notes || '') || [])[1]).filter(Boolean));
-      for (const l of getLeads()) {
-        if (!['register', 'cv'].includes(l.kind) || regs[l.id] || l.status === 'lost' || (l.nurse && find(l.nurse)) || done.has(l.id)) continue;
-        const f = l.fields || {};
-        pending.push({ id: l.id, at: l.at, name: f.name || 'No name', city: f.city || '', title: f.qualification || (l.kind === 'cv' ? 'CV' : ''), short: true, photos: 0, docs: 0 });
-      }
-      pending.sort((x, y) => y.at - x.at);
+      const pending = pendingList();
       return send(res, 200, { nurses: nurses.map(summary), pending, alerts: alerts(), canPrivate: canPrivate(user) });
     }
     if (route === '/nurses' && M === 'POST') {
@@ -349,6 +340,19 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
     return send(res, 200, { token });
   }
   // ---- public: the full registration ----
+  // nurse registrations from the website that have no profile yet (shown on the Nurses page, not in the Leads inbox)
+  const pendingList = () => {
+    const byId = new Map(getLeads().map((l) => [l.id, l]));
+    const pending = Object.entries(regs).filter(([id, r]) => byId.has(id) && !(r.nurse && find(r.nurse)))
+      .map(([id, r]) => ({ id, at: r.at, name: r.profile.name, city: r.profile.city, title: r.profile.title, specs: r.profile.specs.length, photos: r.photos.length, docs: r.docs.length, status: byId.get(id).status }));
+    const done = new Set(Object.values(priv).map((p) => (/website (?:lead|registration) ([a-f0-9]{12})/.exec(p.notes || '') || [])[1]).filter(Boolean));
+    for (const l of getLeads()) {
+      if (!['register', 'cv'].includes(l.kind) || regs[l.id] || (l.nurse && find(l.nurse)) || done.has(l.id)) continue;
+      const f = l.fields || {};
+      pending.push({ id: l.id, at: l.at, name: f.name || 'No name', city: f.city || '', title: f.qualification || (l.kind === 'cv' ? 'CV' : ''), short: true, photos: 0, docs: 0, status: l.status });
+    }
+    return pending.sort((x, y) => y.at - x.at);
+  };
   async function publicRegister(req, res) {
     if (limited('reg:' + ipOf(req), 5, 60 * 60e3)) return send(res, 429, { error: 'Too many registrations from this connection. Please try again later.' });
     const b = await readJsonBody(req, 96 << 10);
@@ -376,5 +380,5 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
   }
   const dropLead = async (leadId) => { if (regs[leadId]) { delete regs[leadId]; saveRegs(); await fsp.rm(path.join(REG_DIR, leadId), { recursive: true, force: true }); } };
 
-  return { handle, publicUpload, publicRegister, dropLead, alerts, count: () => ({ total: nurses.length, live: nurses.filter((n) => n.published && !publishProblems(n).length).length }), canPrivate };
+  return { handle, publicUpload, publicRegister, dropLead, alerts, newRegs: () => pendingList().filter((r) => r.status === 'new').length, count: () => ({ total: nurses.length, live: nurses.filter((n) => n.published && !publishProblems(n).length).length }), canPrivate };
 }

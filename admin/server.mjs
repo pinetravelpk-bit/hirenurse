@@ -153,6 +153,8 @@ const device = (ua = '') => (/bot|crawl|spider|slurp|preview|headless|lighthouse
 const isUrl = (u) => !u || /^https?:\/\/[^\s<>"]+$/i.test(u);
 
 // ---------- public: leads ----------
+const NURSE_KINDS = ['register', 'cv']; // nurse sign-ups live on the Nurses page, not in the Leads inbox
+const clientLeads = () => leads.filter((l) => !NURSE_KINDS.includes(l.kind));
 const KINDS = ['hire', 'register', 'contact', 'equipment', 'visit', 'employer', 'cv', 'overseas', 'replacement', 'interview', 'urgent', 'feedback'];
 async function apiLead(req, res) {
   if (limited('lead:' + ipOf(req), 8, 10 * 60e3)) return send(res, 429, { error: 'Too many requests. Please try again later.' });
@@ -219,7 +221,7 @@ const nurseApi = createNurseApi({ DATA, readJson, writeJson, send, readJsonBody,
 
 // ---------- overview ----------
 function overview(user) {
-  const now = Date.now(), dayMs = 864e5;
+  const now = Date.now(), dayMs = 864e5; const leads = clientLeads();
   const days = [...Array(30)].map((_, i) => day(now - (29 - i) * dayMs));
   const leadDays = Object.fromEntries(days.map((d) => [d, 0]));
   const byKind = {}, byCity = {}, byStatus = {};
@@ -244,7 +246,7 @@ function overview(user) {
       totalLeads: leads.length,
       viewsToday: hits[today]?.views || 0, visitorsToday: hits[today]?.visitors || 0,
       views30, visitors30,
-      won: byStatus.won || 0,
+      won: byStatus.won || 0, newRegs: nurseApi.newRegs(),
     },
     series: days.map((d) => ({ d, leads: leadDays[d], views: hits[d]?.views || 0, visitors: hits[d]?.visitors || 0 })),
     byKind: top(byKind, 12), byCity: top(byCity, 8), byStatus, topPages: top(paths, 10), refs: top(refs, 8), devices: top(devices, 4),
@@ -430,8 +432,9 @@ async function admin(req, res, url) {
   }
 
   // leads
-  if (route === '/leads' && M === 'GET') return send(res, 200, { leads });
+  if (route === '/leads' && M === 'GET') return send(res, 200, { leads: clientLeads() });
   if (route === '/leads.csv') {
+    const leads = clientLeads();
     const keys = [...new Set(leads.flatMap((l) => Object.keys(l.fields)))];
     const rows = [['id', 'date', 'type', 'status', ...keys, 'page', 'note'], ...leads.map((l) => [l.id, new Date(l.at).toISOString(), l.kind, l.status, ...keys.map((k) => l.fields[k] || ''), l.page, l.note])];
     return send(res, 200, '\ufeff' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n'), { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="hirenurse-leads-${day()}.csv"` });
@@ -439,6 +442,7 @@ async function admin(req, res, url) {
   let m;
   if ((m = route.match(/^\/leads\/([a-f0-9]{12})$/))) {
     const l = leads.find((x) => x.id === m[1]); if (!l) return send(res, 404, { error: 'Not found' });
+    if (M === 'GET') return send(res, 200, { lead: l });
     if (M === 'PATCH') { const b = await readJsonBody(req); if (['new', 'contacted', 'won', 'lost'].includes(b.status)) l.status = b.status; if (b.note !== undefined) l.note = str(b.note, 3000); writeJson('leads.json', leads); return send(res, 200, l); }
     if (M === 'DELETE') { leads = leads.filter((x) => x !== l); writeJson('leads.json', leads); await nurseApi.dropLead(l.id); log(U, 'Deleted a lead'); return send(res, 200, { ok: true }); }
   }

@@ -123,7 +123,7 @@ function renderReset(token) {
 
 function renderShell() {
   $('#app').className = '';
-  $('#app').innerHTML = `<div class="shell"><aside class="side" id="side"><div class="brand">HireNurse<span>.pk</span><small>ADMIN PANEL</small></div><nav id="nav">${NAV.map(([k, t, i]) => `<a href="#/${k}" data-k="${k}">${ic(i)}<span>${t}</span>${k === 'leads' ? '<span class="count" id="newcount" hidden></span>' : ''}</a>`).join('')}</nav>
+  $('#app').innerHTML = `<div class="shell"><aside class="side" id="side"><div class="brand">HireNurse<span>.pk</span><small>ADMIN PANEL</small></div><nav id="nav">${NAV.map(([k, t, i]) => `<a href="#/${k}" data-k="${k}">${ic(i)}<span>${t}</span>${k === 'leads' ? '<span class="count" id="newcount" hidden></span>' : k === 'nurses' ? '<span class="count" id="regcount" hidden></span>' : ''}</a>`).join('')}</nav>
   <div class="foot"><a href="/" target="_blank" rel="noopener">${ic('ext')} View website</a><span>Signed in as <b>${esc(state.user)}</b></span><a href="#" id="logout">${ic('out')} Sign out</a></div></aside>
   <div class="main"><div class="topbar"><button class="btn sm menu" id="menu" aria-label="Menu">${ic('menu')}</button><div class="grow"></div><span class="pubstate" id="pubstate"></span><button class="btn primary" id="pubbtn">${ic('rocket')} Publish changes</button></div><div class="content" id="content"></div></div></div>`;
   $('#menu').onclick = () => $('#side').classList.toggle('open');
@@ -187,14 +187,15 @@ function hbars(list, fmtName = (x) => x, emptyMsg = 'No data yet') {
 // ---------- pages ----------
 const PAGES = {};
 
+const setRegCount = (n) => { const rc = $('#regcount'); if (rc) { rc.hidden = !n; rc.textContent = n; } };
 PAGES.dashboard = async (c) => {
   const o = await api('/overview');
-  state.newLeads = o.kpi.newLeads; const nc = $('#newcount'); if (nc) { nc.hidden = !o.kpi.newLeads; nc.textContent = o.kpi.newLeads; }
+  state.newLeads = o.kpi.newLeads; const nc = $('#newcount'); if (nc) { nc.hidden = !o.kpi.newLeads; nc.textContent = o.kpi.newLeads; } setRegCount(o.kpi.newRegs);
   const done = o.checklist.filter((x) => x[1]).length, pct = Math.round((done / o.checklist.length) * 100);
   const conv = o.kpi.visitors30 ? ((o.kpi.leads30 / o.kpi.visitors30) * 100).toFixed(1) + '%' : 'n/a';
   const hour = new Date().getHours(); const hi = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   c.innerHTML = `
-  <div class="hero-band"><div><h1>${hi}, ${esc(o.user)}</h1><p>${o.kpi.newLeads ? `You have <b>${o.kpi.newLeads}</b> new lead${o.kpi.newLeads > 1 ? 's' : ''} waiting for a call back.` : 'No new leads waiting. Everything is handled.'}</p></div><div class="actions"><a class="btn" href="#/leads">Open leads inbox</a><a class="btn" href="/" target="_blank" rel="noopener">View website</a></div></div>
+  <div class="hero-band"><div><h1>${hi}, ${esc(o.user)}</h1><p>${o.kpi.newLeads ? `You have <b>${o.kpi.newLeads}</b> new lead${o.kpi.newLeads > 1 ? 's' : ''} waiting for a call back.` : 'No new leads waiting. Everything is handled.'}${o.kpi.newRegs ? ` <a href="#/nurses"><b>${o.kpi.newRegs}</b> new nurse registration${o.kpi.newRegs > 1 ? 's' : ''}</a> on the Nurses page.` : ''}</p></div><div class="actions"><a class="btn" href="#/leads">Open leads inbox</a><a class="btn" href="/" target="_blank" rel="noopener">View website</a></div></div>
   ${o.nurses?.alerts?.length ? `<div class="card nalert"><h2>PNMC registration alerts</h2><p class="sub">Nurses whose registration has expired or expires within 60 days. A reminder email goes to owners once a day when email sending is set up.</p><ul class="feed">${o.nurses.alerts.map((a) => `<li><span><a href="#/nurses/${esc(a.id)}"><b>${esc(a.name)}</b></a> <small>${esc(a.id)}</small></span><span class="badge ${a.state === 'expired' ? 'bad' : 'warn'}">${a.state === 'expired' ? 'Expired' : 'Expires'} ${esc(a.expiry)}</span></li>`).join('')}</ul></div><br>` : ''}
   <div class="kpis">
     <div class="kpi"><div class="label">New leads</div><div class="val">${fmtN(o.kpi.newLeads)}</div><div class="note">${fmtN(o.kpi.leadsToday)} today, ${fmtN(o.kpi.leads7)} this week</div></div>
@@ -276,9 +277,9 @@ PAGES.logs = async (c) => {
 PAGES.leads = async (c) => {
   const { leads } = await api('/leads');
   const f = { status: '', kind: '', q: '' };
-  c.innerHTML = `<div class="head"><div><h1>Leads inbox</h1><p>Every request sent from the website forms. Call back, update the status and keep notes.</p></div><a class="btn" href="/api/admin/leads.csv">Download CSV</a></div>
+  c.innerHTML = `<div class="head"><div><h1>Leads inbox</h1><p>Requests from families, patients and organisations. Call back, update the status and keep notes. Nurse registrations are on the <a href="#/nurses">Nurses</a> page.</p></div><a class="btn" href="/api/admin/leads.csv">Download CSV</a></div>
   <div class="tabs" id="stabs">${['', ...STATUS].map((s) => `<button data-s="${s}" class="${s ? '' : 'on'}">${s ? s[0].toUpperCase() + s.slice(1) : 'All'} (${s ? leads.filter((l) => l.status === s).length : leads.length})</button>`).join('')}</div>
-  <div class="filters"><input class="grow" id="lq" placeholder="Search name, phone, city, notes..."><select id="lk"><option value="">All types</option>${Object.entries(KIND).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+  <div class="filters"><input class="grow" id="lq" placeholder="Search name, phone, city, notes..."><select id="lk"><option value="">All types</option>${Object.entries(KIND).filter(([k]) => !['register', 'cv'].includes(k)).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
   <div class="tablewrap"><table><thead><tr><th>Name</th><th>Type</th><th>Phone</th><th>City</th><th>Received</th><th>Status</th></tr></thead><tbody id="lrows"></tbody></table></div>`;
   const draw = () => {
     const q = f.q.toLowerCase();
@@ -303,19 +304,20 @@ function drawer(html) {
   return { el: bg, close };
 }
 function openLead(l, leads, redraw) {
+  const isReg = ['register', 'cv'].includes(l.kind);
   const phone = (l.fields.phone || '').replace(/[^\d+]/g, ''); const wa = phone.replace(/^\+/, '').replace(/^0/, '92');
   const d = drawer(`<div class="dh"><div><h2>${esc(leadName(l))}</h2><p class="sub">${esc(KIND[l.kind] || l.kind)} · received ${dt(l.at)}</p></div><button class="btn sm" data-close>Close</button></div>
   <div class="actions">${phone ? `<a class="btn primary" href="tel:${esc(phone)}">Call ${esc(l.fields.phone)}</a><a class="btn" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${l.fields.email ? `<a class="btn" href="mailto:${esc(l.fields.email)}">Email</a>` : ''}</div>
   <dl class="kv">${Object.entries(l.fields).map(([k, v]) => `<dt>${esc(FIELD[k] || k)}</dt><dd>${esc(v)}</dd>`).join('')}<dt>Sent from page</dt><dd>${l.page ? `<a href="${esc(l.page)}" target="_blank" rel="noopener">${esc(l.page)}</a>` : '-'}</dd><dt>Device</dt><dd>${esc(l.device || '-')}</dd></dl>
   <label class="f">Status</label><div class="tabs" id="lst">${STATUS.map((s) => `<button data-s="${s}" class="${l.status === s ? 'on' : ''}">${s[0].toUpperCase() + s.slice(1)}</button>`).join('')}</div>
-  <label class="f">Notes for your team<textarea id="lnote" placeholder="Called on Monday, family wants a female nurse for night shift...">${esc(l.note)}</textarea></label>
-  ${l.reg ? '<div id="lreg"><p class="empty">Loading the full registration...</p></div>' : ''}${['register', 'cv'].includes(l.kind) ? '<div class="actions"><button class="btn" id="lnurse">Create nurse profile from this lead</button></div>' : ''}<div class="actions"><button class="btn primary" id="lsave">Save notes</button><button class="btn danger" id="ldel">Delete lead</button></div>`);
-  const upd = guard(async (body) => { Object.assign(l, await api('/leads/' + l.id, { method: 'PATCH', body })); redraw(); toast('Lead updated'); });
+  <label class="f">Notes for your team<textarea id="lnote" placeholder="${isReg ? 'Called, interview booked for Monday, documents to bring...' : 'Called on Monday, family wants a female nurse for night shift...'}">${esc(l.note)}</textarea></label>
+  ${l.reg ? '<div id="lreg"><p class="empty">Loading the full registration...</p></div>' : ''}${['register', 'cv'].includes(l.kind) ? '<div class="actions"><button class="btn" id="lnurse">Create nurse profile from this lead</button></div>' : ''}<div class="actions"><button class="btn primary" id="lsave">Save notes</button><button class="btn danger" id="ldel">${isReg ? 'Delete registration' : 'Delete lead'}</button></div>`);
+  const upd = guard(async (body) => { Object.assign(l, await api('/leads/' + l.id, { method: 'PATCH', body })); redraw(); toast(isReg ? 'Registration updated' : 'Lead updated'); });
   $('#lst', d.el).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; $$('#lst button', d.el).forEach((x) => x.classList.toggle('on', x === b)); upd({ status: b.dataset.s }); };
   $('#lsave', d.el).onclick = () => upd({ note: $('#lnote', d.el).value });
   if (l.reg) showRegistration(l, d);
   if ($('#lnurse', d.el)) $('#lnurse', d.el).onclick = guard(async () => { const r = await api('/nurses', { method: 'POST', body: { fromLead: l.id } }); d.close(); toast('Nurse profile created as a draft'); location.hash = '#/nurses/' + r.id; });
-  $('#ldel', d.el).onclick = guard(async () => { if (!confirm('Delete this lead permanently?')) return; await api('/leads/' + l.id, { method: 'DELETE' }); leads.splice(leads.indexOf(l), 1); redraw(); d.close(); toast('Lead deleted'); });
+  $('#ldel', d.el).onclick = guard(async () => { if (!confirm(isReg ? 'Delete this registration and its photos and documents permanently?' : 'Delete this lead permanently?')) return; await api('/leads/' + l.id, { method: 'DELETE' }); leads.splice(leads.indexOf(l), 1); redraw(); d.close(); toast(isReg ? 'Registration deleted' : 'Lead deleted'); });
 }
 
 // pages & SEO
@@ -569,7 +571,7 @@ async function nurseList(c) {
   const { nurses, alerts, pending = [] } = await api('/nurses');
   c.innerHTML = `<div class="head"><div><h1>Nurses</h1><p>Detailed nurse profiles. Public details go on the website after you publish; CNIC, phone, WhatsApp, address, social media, bank details and documents stay in this panel only.</p></div><button class="btn primary" id="nadd">Add nurse</button></div>
   ${alerts.length ? `<div class="card nalert"><h2>PNMC registration alerts</h2><ul class="feed">${alerts.map((a) => `<li><span><a href="#/nurses/${esc(a.id)}"><b>${esc(a.name)}</b></a> <small>${esc(a.id)}</small></span><span class="badge ${EXP[a.state][0]}">${a.state === 'expired' ? 'Expired' : 'Expires'} ${esc(a.expiry)}</span></li>`).join('')}</ul></div><br>` : ''}
-  ${pending.length ? `<div class="card npend"><h2>New registrations from the website (${pending.length})</h2><p class="sub">Nurses who registered on the website. Full registrations come with photos and documents and can be previewed. Short-form registrations only have a name, phone and city: call them, or send them the link hirenurse.pk/for-nurses/ to complete their profile. "Create profile" makes a draft; nothing goes on the website until you tick "Show on website" and publish.</p><ul class="feed">${pending.map((r) => `<li><span><b>${esc(r.name)}</b> <small>${[r.title, r.city].filter(Boolean).map(esc).join(', ')} · ${r.short ? '<span class="badge warn">Short form: no photos or documents yet</span>' : `${r.photos} photos, ${r.docs} document${r.docs === 1 ? '' : 's'}`} · ${new Date(r.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></span><span class="actions">${r.short ? '' : `<a class="btn sm" href="/api/admin/registrations/${esc(r.id)}/preview" target="_blank" rel="noopener">Preview</a>`}<a class="btn sm" href="#/leads/${esc(r.id)}">Review</a><button class="btn sm primary" data-mk="${esc(r.id)}">Create profile</button></span></li>`).join('')}</ul></div>` : ''}
+  ${pending.length ? `<div class="card npend"><h2>New registrations from the website (${pending.length})</h2><p class="sub">Nurses who registered on the website. Full registrations come with photos and documents and can be previewed. Short-form registrations only have a name, phone and city: call them, or send them the link hirenurse.pk/for-nurses/ to complete their profile. Click Open to call, add notes, set the status or delete a registration. "Create profile" makes a draft; nothing goes on the website until you tick "Show on website" and publish.</p><ul class="feed">${pending.map((r) => `<li><span><b>${esc(r.name)}</b> ${r.status && r.status !== 'new' ? `<span class="badge ${esc(r.status)}">${esc(r.status)}</span> ` : ''}<small>${[r.title, r.city].filter(Boolean).map(esc).join(', ')} · ${r.short ? '<span class="badge warn">Short form: no photos or documents yet</span>' : `${r.photos} photos, ${r.docs} document${r.docs === 1 ? '' : 's'}`} · ${new Date(r.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></span><span class="actions">${r.short ? '' : `<a class="btn sm" href="/api/admin/registrations/${esc(r.id)}/preview" target="_blank" rel="noopener">Preview</a>`}<button class="btn sm" data-open="${esc(r.id)}">Open</button><button class="btn sm primary" data-mk="${esc(r.id)}">Create profile</button></span></li>`).join('')}</ul></div>` : ''}
   <div class="kpis"><div class="kpi"><div class="label">All nurses</div><div class="val">${nurses.length}</div></div><div class="kpi"><div class="label">Live on website</div><div class="val">${nurses.filter((n) => n.live).length}</div><div class="note">after the next publish</div></div><div class="kpi"><div class="label">Available now</div><div class="val">${nurses.filter((n) => n.immediate).length}</div></div><div class="kpi"><div class="label">PNMC alerts</div><div class="val">${alerts.length}</div></div></div>
   <div class="filters"><input class="grow" id="nq" placeholder="Search name, ID, city..."><select id="ns"><option value="">All</option><option value="live">Live</option><option value="draft">Draft</option></select></div>
   <div class="tablewrap"><table><thead><tr><th></th><th>Nurse</th><th>City</th><th>Status</th><th>PNMC</th><th>Checks</th><th>Profile</th></tr></thead><tbody id="nrows"></tbody></table></div>`;
@@ -580,6 +582,8 @@ async function nurseList(c) {
     $$('#nrows tr.click').forEach((tr) => (tr.onclick = () => (location.hash = '#/nurses/' + tr.dataset.id)));
   };
   $('#nq').oninput = draw; $('#ns').onchange = draw; draw();
+  setRegCount(pending.filter((r) => r.status === 'new').length);
+  $$('[data-open]').forEach((b) => (b.onclick = guard(async () => { const { lead } = await api('/leads/' + b.dataset.open); openLead(lead, [lead], () => nurseList(c)); })));
   $$('[data-mk]').forEach((b) => (b.onclick = guard(async () => { b.disabled = true; const r = await api('/nurses', { method: 'POST', body: { fromLead: b.dataset.mk } }); toast('Draft profile created with photos and documents'); location.hash = '#/nurses/' + r.id; })));
   $('#nadd').onclick = guard(async () => { const name = prompt('Full name of the nurse'); if (!name) return; const r = await api('/nurses', { method: 'POST', body: { name } }); location.hash = '#/nurses/' + r.id; });
 }
