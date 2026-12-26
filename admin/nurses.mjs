@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { createPortal } from './nurse-portal.mjs';
 import { SPECIALIZATIONS, SKILLS, CHECKS, DEGREES, TITLES, EMPLOYMENT, SHIFTS, TIMINGS, ORG_TYPES, LANGS, SHIFT_STATUS, RATING_KEYS, NURSE_CITIES, MIN_PHOTOS } from '../lib/nurse-fields.mjs';
 
 export const DOC_TYPES = ['CNIC front', 'CNIC back', 'Degree or diploma', 'Transcript', 'PNMC certificate', 'Experience letter', 'Police verification', 'Training certificate', 'Reference letter', 'Original photo', 'Other'];
@@ -109,7 +110,7 @@ function publicNurse(n, priv) {
   };
 }
 
-export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, readBody, sniff, log, markDirty, getLeads, mailReady, sendMail, getUsers, day, addLead, limited, ipOf, deviceOf }) {
+export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, readBody, sniff, log, markDirty, getLeads, mailReady, sendMail, getUsers, day, addLead, limited, ipOf, deviceOf, base, secure }) {
   const PRIV_DIR = path.join(DATA, 'private', 'nurse-docs');
   let nurses = readJson('nurses.json', []);
   let priv = readJson('nurses-private.json', {});
@@ -127,6 +128,8 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
   const canPrivate = (u) => u.role === 'owner' || !!u.privateAccess;
   const find = (id) => nurses.find((n) => n.id === id);
   const blankPriv = () => cleanPrivate({});
+  const portal = createPortal({ DATA, send, readJsonBody, readBody, sniff, limited, ipOf, log, markDirty, mailReady, sendMail, base, secure, readJson, writeJson,
+    find, regs, saveRegs, getPriv: (id) => priv[id], setPriv: (id, v) => { priv[id] = v; }, savePriv, saveAll, cleanNurse, cleanPrivate, publishProblems, MIN_PHOTOS, DOC_TYPES, REG_DIR, PRIV_DIR, MEDIA_DIR, slugify });
 
   const expiry = (n) => {
     if (!n.pnmcExpiry) return n.pnmcNo ? 'nodate' : 'none';
@@ -157,10 +160,11 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
   async function handle(req, res, route, user, M) {
     const U = user.username;
     let m;
+    { const r = await portal.handleAdmin(req, res, route, user, M, canPrivate); if (r !== false) return r; }
     if (route === '/nurses/options' && M === 'GET') return send(res, 200, { SPECIALIZATIONS, SKILLS, CHECKS, DEGREES, TITLES, EMPLOYMENT, SHIFTS, TIMINGS, ORG_TYPES, LANGS, SHIFT_STATUS, RATING_KEYS, NURSE_CITIES, MIN_PHOTOS, DOC_TYPES });
     if (route === '/nurses' && M === 'GET') {
       const pending = pendingList();
-      return send(res, 200, { nurses: nurses.map(summary), pending, alerts: alerts(), canPrivate: canPrivate(user) });
+      return send(res, 200, { nurses: nurses.map(summary), pending, alerts: alerts(), canPrivate: canPrivate(user), ...portal.summaryLists() });
     }
     if (route === '/nurses' && M === 'POST') {
       const b = await readJsonBody(req);
@@ -218,6 +222,7 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
       }
       if (M === 'DELETE') {
         if (user.role !== 'owner') return send(res, 403, { error: 'Only the owner can delete a nurse profile.' });
+        await portal.dropNurse(n.id);
         nurses = nurses.filter((x) => x.id !== n.id); delete priv[n.id]; shifts = shifts.filter((s) => s.nurse !== n.id);
         await fsp.rm(path.join(PRIV_DIR, n.id), { recursive: true, force: true });
         saveAll(); savePriv(); writeJson('nurse-shifts.json', shifts);
@@ -362,6 +367,7 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
     if (pv.dob) n.birthYear = +pv.dob.slice(0, 4);
     const photos = [...new Set((b.photos || []).filter((t) => tokRe.test(t) && !t.endsWith('.pdf')))].slice(0, 8);
     const docs = (b.docs || []).filter((d) => d && tokRe.test(d.token)).slice(0, 15).map((d) => ({ token: d.token, type: DOC_TYPES.includes(d.type) ? d.type : 'Other', name: plain(d.name, 80) }));
+    if (pv.phone && b.password !== undefined) { const pwErr = portal.registerProblem(pv.phone, b.password); if (pwErr) return send(res, 400, { error: pwErr }); }
     const miss = [];
     if (!n.name) miss.push('full name'); if (!pv.phone) miss.push('phone number'); if (!n.gender) miss.push('gender'); if (!n.city) miss.push('city'); if (!n.title) miss.push('professional title');
     if (!pv.cnic) miss.push('CNIC number'); if (!n.specs.length) miss.push('at least one specialization'); if (photos.length < MIN_PHOTOS) miss.push(`${MIN_PHOTOS} photos`); if (!b.consent) miss.push('your consent');
@@ -373,12 +379,13 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
     const { id: _i, num: _n, slug: _s, published: _p, reviews: _r, stats: _st, checks: _c, photos: _ph, created: _cr, updated: _u, ...profile } = n;
     regs[id] = { at: Date.now(), profile, private: pv, photos, docs, nurse: '' };
     saveRegs();
+    if (b.password) portal.createForReg(id, pv.phone, b.password);
     const deg = n.degrees[0];
     addLead({ id, at: Date.now(), kind: 'register', status: 'new', page: plain(b.page, 300) || '/for-nurses/', device: deviceOf(req.headers['user-agent']), note: trap ? 'Hidden spam field was filled. Check before calling.' : '', reg: true,
       fields: { name: n.name, phone: pv.phone, ...(pv.email ? { email: pv.email } : {}), city: n.city, qualification: deg ? deg.degree : '', experience: n.experience != null ? String(n.experience) : '', registration: n.pnmcNo, notes: `Full registration: ${n.title}, ${photos.length} photos, ${docs.length} document${docs.length === 1 ? '' : 's'}. Specializations: ${n.specs.map((k) => (SPECIALIZATIONS.find((x) => x[0] === k) || [, k])[1]).join(', ')}.` } });
     return send(res, 200, { ok: true, ref: 'R-' + id.slice(0, 6).toUpperCase() });
   }
-  const dropLead = async (leadId) => { if (regs[leadId]) { delete regs[leadId]; saveRegs(); await fsp.rm(path.join(REG_DIR, leadId), { recursive: true, force: true }); } };
+  const dropLead = async (leadId) => { portal.dropReg(leadId); if (regs[leadId]) { delete regs[leadId]; saveRegs(); await fsp.rm(path.join(REG_DIR, leadId), { recursive: true, force: true }); } };
 
-  return { handle, publicUpload, publicRegister, dropLead, alerts, newRegs: () => pendingList().filter((r) => r.status === 'new').length, count: () => ({ total: nurses.length, live: nurses.filter((n) => n.published && !publishProblems(n).length).length }), canPrivate };
+  return { handle, publicUpload, publicRegister, portal: portal.handlePublic, dropLead, alerts, newRegs: () => pendingList().filter((r) => r.status === 'new').length, count: () => ({ total: nurses.length, live: nurses.filter((n) => n.published && !publishProblems(n).length).length }), canPrivate };
 }

@@ -216,7 +216,7 @@ function requestPublish(user) {
 }
 
 // ---------- nurse profiles (admin/nurses.mjs) ----------
-const nurseApi = createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, readBody, sniff, log, markDirty, getLeads: () => leads, mailReady, sendMail, getUsers: () => users, day, limited, ipOf, deviceOf: device,
+const nurseApi = createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, readBody, sniff, log, markDirty, getLeads: () => leads, mailReady, sendMail, getUsers: () => users, day, limited, ipOf, deviceOf: device, base: BASE, secure: SECURE,
   addLead: (lead) => { leads.unshift(lead); leads = leads.slice(0, 20000); writeJson('leads.json', leads); } });
 
 // ---------- overview ----------
@@ -575,6 +575,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/register/upload' && req.method === 'POST') return await nurseApi.publicUpload(req, res);
     if (p === '/api/register' && req.method === 'POST') return await nurseApi.publicRegister(req, res);
     if (p === '/api/hit' && req.method === 'POST') return await apiHit(req, res);
+    if (p.startsWith('/api/nurse/')) return await nurseApi.portal(req, res, p);
     if (p.startsWith('/api/admin/') || p === '/api/admin') return await admin(req, res, url);
     if (p.startsWith('/media/')) return await serveMedia(req, res, p.slice(7));
     if (p === '/admin' || p.startsWith('/admin/')) return await serveUi(res, p);

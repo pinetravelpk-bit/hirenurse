@@ -119,7 +119,8 @@ try{if(!navigator.webdriver&&!location.pathname.startsWith('/admin')){const b=JS
  const err=(m)=>{$('[data-nr-error]').textContent=m||''};
  const show=(i)=>{cur=i;steps.forEach((s,k)=>s.hidden=k!==i);$$('[data-nr-dot]').forEach((d,k)=>{d.toggleAttribute('aria-current',k===i);d.classList.toggle('done',k<i)});if(i===cur)$$('[data-nr-dot]')[i].setAttribute('aria-current','step');
   $('[data-nr-back]').hidden=!i;$('[data-nr-next]').hidden=i===N-1;$('[data-nr-submit]').hidden=i!==N-1;$('[data-nr-count]').textContent=`Step ${i+1} of ${N}`;err('');form.scrollIntoView({behavior:'smooth',block:'start'})};
- const check=(i)=>{if(i===N-1){if(busy){err('Please wait, files are still uploading.');return false}if(photos.length<MIN){err(`Please upload at least ${MIN} photos.`);return false}}
+ const check=(i)=>{if($('[name="pw2"]',steps[i])&&val('pw')!==val('pw2')){err('The two passwords are not the same.');form.elements['pw2'].focus();return false}
+  if(i===N-1){if(busy){err('Please wait, files are still uploading.');return false}if(photos.length<MIN){err(`Please upload at least ${MIN} photos.`);return false}}
   const bad=$$('input,select,textarea',steps[i]).find(x=>x.name!=='consent'&&!x.checkValidity());if(bad){bad.closest('details')?.setAttribute('open','');const t=bad.closest('label')?.querySelector('.nr-l');err((t?t.textContent.replace('*','').trim():'This field')+': '+(bad.validity.valueMissing?'please fill this in.':'please check the format.'));bad.focus();return false}
   if($('[name="p.specs"]',steps[i])&&!$$('[name="p.specs"]:checked').length){err('Tick at least one type of care you can give.');return false}
   return true};
@@ -142,9 +143,12 @@ try{if(!navigator.webdriver&&!location.pathname.startsWith('/admin')){const b=JS
   const priv={phone:val('v.phone'),whatsapp:val('v.whatsapp')||val('v.phone'),email:val('v.email'),cnic:val('v.cnic'),dob:val('v.dob'),city:val('v.city'),address:val('v.address'),emergency:{name:val('v.emergency.name'),relation:val('v.emergency.relation'),phone:val('v.emergency.phone')},salary:val('v.salary'),
    social:Object.fromEntries(['facebook','instagram','linkedin','tiktok'].map(k=>[k,val(`v.social.${k}`)])),references:[0,1].map(i=>({name:val(`ref${i}.name`),designation:val(`ref${i}.designation`),org:val(`ref${i}.org`),phone:val(`ref${i}.phone`)})).filter(r=>r.name)};
   const btn=$('[data-nr-submit]');btn.disabled=true;err('');$('[data-nr-count]').textContent='Sending...';
-  try{const r=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile,private:priv,photos:photos.map(p=>p.token),docs:Object.values(docs),consent:true,page:location.pathname,website:val('hn_trap')})});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ref)throw new Error(j.error||'Could not send. Please try again, or call us.');
+  try{const r=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profile,private:priv,photos:photos.map(p=>p.token),docs:Object.values(docs),consent:true,password:val('pw'),page:location.pathname,website:val('hn_trap')})});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ref)throw new Error(j.error||'Could not send. Please try again, or call us.');
    try{window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:'generate_lead',form:'register_full',city:profile.city})}catch{}
    steps.forEach(s=>s.hidden=true);$('.nr-nav').hidden=true;$('.nr-steps').hidden=true;$('[data-nr-ref]').textContent=j.ref||'';$('[data-nr-done]').hidden=false;form.scrollIntoView({behavior:'smooth',block:'start'})}
   catch(x){err(x.message);$('[data-nr-count]').textContent=`Step ${cur+1} of ${N}`}finally{btn.disabled=false}});
  $$('[data-nr-dot]').forEach((d,k)=>d.onclick=()=>{if(k<cur)show(k);else{for(let i=cur;i<k;i++){if(!check(i)){show(i);check(i);return}}show(k)}});
 })();
+
+/* nurse login page */
+if(document.querySelector('[data-portal]')){const sc=document.createElement('script');sc.src='/nurse-portal.js?v=1';sc.defer=true;document.body.appendChild(sc);}
