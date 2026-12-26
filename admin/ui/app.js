@@ -138,6 +138,8 @@ async function refreshPub() {
   try {
     const p = await api('/publish');
     state.dirty = p.dirty;
+    // the panel was updated on the server while this tab was open: offer a reload
+    if (p.ui) { if (!state.ui) state.ui = p.ui; else if (p.ui !== state.ui && !$('#newver')) { const b = document.createElement('div'); b.id = 'newver'; b.innerHTML = '<span>The admin panel has new features. Reload to use them.</span><button class="btn primary sm" type="button">Reload now</button>'; b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); } }
     const run = p.queued || p.state === 'running';
     const el = $('#pubstate'); if (!el) return;
     el.innerHTML = run ? '<span class="dot run"></span><span class="txt">Publishing...</span>' : p.state === 'failed' ? '<span class="dot fail"></span><span class="txt">Last publish failed</span>' : p.dirty ? '<span class="dot dirty"></span><span class="txt">Unpublished changes</span>' : '<span class="dot"></span><span class="txt">Website is up to date</span>';

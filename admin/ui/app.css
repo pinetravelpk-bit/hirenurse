@@ -156,3 +156,5 @@ label.f.ck{display:flex;align-items:center;gap:8px;margin-top:24px}label.f.ck in
 .head .actions .tick{width:auto;height:auto;border-radius:0;background:none;color:inherit;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600;font-size:.86rem}.head .actions .tick input{width:auto;margin:0}
 .npend{border-left:4px solid #0a8f86;background:#f2fbfa}.npend .feed li{gap:12px;flex-wrap:wrap}.npend .actions{display:flex;gap:8px}
 .npend .feed li{align-items:center;justify-content:space-between}
+
+#newver{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:200;display:flex;align-items:center;gap:12px;background:#0b1d2e;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 10px 30px #0004;font-weight:600;max-width:calc(100% - 24px);flex-wrap:wrap}

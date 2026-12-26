@@ -492,7 +492,8 @@ async function admin(req, res, url) {
   // publish
   if (route === '/publish' && M === 'GET') {
     let tail = ''; try { tail = fs.readFileSync(file('publish.log'), 'utf8').split('\n').slice(-60).join('\n'); } catch {}
-    return send(res, 200, { ...publishStatus(), queued: fs.existsSync(file('publish.request')), dirty: isDirty(), dirtyAt: metaState.dirtyAt, log: tail });
+    let ui = 0; try { ui = Math.round(fs.statSync(path.join(UI, 'app.js')).mtimeMs + fs.statSync(path.join(UI, 'app.css')).mtimeMs); } catch {}
+    return send(res, 200, { ...publishStatus(), ui, queued: fs.existsSync(file('publish.request')), dirty: isDirty(), dirtyAt: metaState.dirtyAt, log: tail });
   }
   if (route === '/publish' && M === 'POST') { const ok = requestPublish(U); return send(res, ok ? 200 : 409, ok ? { ok: true } : { error: 'A publish is already running.' }); }
 
