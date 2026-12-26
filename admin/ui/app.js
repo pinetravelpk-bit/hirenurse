@@ -612,6 +612,7 @@ async function nurseList(c) {
     box.innerHTML = `<div class="card ${ok ? 'npend' : 'nalert'}"><h2>On the website</h2>
      <p><b>${want.length}</b> nurse${want.length === 1 ? '' : 's'} marked to show in this panel · <b>${onSite.size}</b> showing on <a href="/nurses/" target="_blank" rel="noopener">hirenurse.pk/nurses/</a> now.</p>
      ${missing.length ? `<p class="sub">Not on the website yet: ${missing.map((n) => `<a href="#/nurses/${esc(n.id)}">${esc(n.name)}</a>`).join(', ')}.</p>` : ''}
+     ${nurses.filter((n) => n.published && !n.live).map((n) => `<p class="sub"><span class="badge warn">Ticked but cannot show</span> <a href="#/nurses/${esc(n.id)}"><b>${esc(n.name)}</b></a> ${esc(n.id)}: ${esc((n.problems || []).join(' '))}</p>`).join('')}
      ${extra.length ? `<p class="sub">Still on the website but no longer marked to show: ${extra.map(esc).join(', ')}.</p>` : ''}
      ${run ? '<p><span class="badge warn">The website is updating now. This takes 1 to 3 minutes.</span></p>'
        : p.state === 'failed' ? `<p><span class="badge bad">The last website update failed.</span> Send this message to your developer:</p><pre class="log">${esc((p.log || '').split('\n').filter(Boolean).slice(-15).join('\n'))}</pre><p class="actions"><button class="btn primary" id="nsitego">Try again</button></p>`

@@ -156,7 +156,7 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
     const parts = [n.name, n.photos.length >= MIN_PHOTOS, n.gender, n.city, n.title, n.intro.length >= 80, n.languages.length, n.experience != null, n.degrees.length, n.pnmcNo, n.pnmcExpiry, n.specs.length, n.skills.length, n.jobs.length, CHECK_KEYS.some((k) => n.checks[k]), n.avail.shifts.length, n.avail.daily || n.avail.monthly || n.avail.hourly, n.video];
     return Math.round((parts.filter(Boolean).length / parts.length) * 100);
   };
-  const summary = (n) => ({ id: n.id, slug: n.slug, name: n.name, title: n.title, city: n.city, gender: n.gender, photo: n.photos[0] || '', published: n.published, live: n.published && !publishProblems(n).length, expiry: n.pnmcExpiry, expiryState: expiry(n), checks: CHECK_KEYS.filter((k) => n.checks[k]).length, complete: completeness(n), updated: n.updated, reviews: n.reviews.length, immediate: n.avail.immediate });
+  const summary = (n) => ({ id: n.id, slug: n.slug, name: n.name, title: n.title, city: n.city, gender: n.gender, photo: n.photos[0] || '', published: n.published, live: n.published && !publishProblems(n).length, problems: publishProblems(n), expiry: n.pnmcExpiry, expiryState: expiry(n), checks: CHECK_KEYS.filter((k) => n.checks[k]).length, complete: completeness(n), updated: n.updated, reviews: n.reviews.length, immediate: n.avail.immediate });
 
   // Daily email to owners about PNMC registrations that expire within 30 days or have expired
   let alertDay = readJson('nurse-alerts.json', { day: '' }).day;
