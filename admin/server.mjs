@@ -206,7 +206,7 @@ const publishStatus = () => readJson('publish-status.json', { state: 'idle' });
 const lastOk = () => { try { return +fs.readFileSync(file('publish-lastok'), 'utf8').trim() * 1000 || 0; } catch { return 0; } };
 const isDirty = () => metaState.dirtyAt > lastOk();
 function requestPublish(user) {
-  if (fs.existsSync(file('publish.request')) || publishStatus().state === 'running') return false;
+  if (fs.existsSync(file('publish.request'))) return true; // already queued
   fs.writeFileSync(file('publish.request'), JSON.stringify({ at: Date.now(), user }));
   log(user, 'Requested publish');
   if (process.env.HN_PUBLISH_CMD) { // local testing without systemd

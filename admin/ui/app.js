@@ -580,8 +580,9 @@ const setP = (o, p, v) => { const k = p.split('.'); let x = o; for (const s of k
 PAGES.nurses = async (c) => { const id = location.hash.split('/')[2]; return id ? nurseEditor(c, decodeURIComponent(id)) : nurseList(c); };
 
 async function nurseList(c) {
-  const { nurses, alerts, pending = [], changes = [], help = [] } = await api('/nurses');
+  const { nurses, alerts, pending = [], changes = [], help = [], publicIds = [] } = await api('/nurses');
   c.innerHTML = `<div class="head"><div><h1>Nurses</h1><p>Detailed nurse profiles. Public details go on the website after you publish; CNIC, phone, WhatsApp, address, social media, bank details and documents stay in this panel only.</p></div><button class="btn primary" id="nadd">Add nurse</button></div>
+  <div id="nsite"></div>
   ${alerts.length ? `<div class="card nalert"><h2>PNMC registration alerts</h2><ul class="feed">${alerts.map((a) => `<li><span><a href="#/nurses/${esc(a.id)}"><b>${esc(a.name)}</b></a> <small>${esc(a.id)}</small></span><span class="badge ${EXP[a.state][0]}">${a.state === 'expired' ? 'Expired' : 'Expires'} ${esc(a.expiry)}</span></li>`).join('')}</ul></div><br>` : ''}
   ${changes.length ? `<div class="card npend"><h2>Profile updates from nurses (${changes.length})</h2><p class="sub">Nurses changed what families see on their profile. Open the profile to compare and approve. Private details they add are saved straight away.</p><ul class="feed">${changes.map((x) => `<li><span><a href="#/nurses/${esc(x.id)}"><b>${esc(x.name)}</b></a> <small>${esc(x.id)} · ${x.fields} change${x.fields === 1 ? '' : 's'} · ${dt(x.at)}</small></span><a class="btn sm primary" href="#/nurses/${esc(x.id)}">Review</a></li>`).join('')}</ul></div><br>` : ''}
   ${help.length ? `<div class="card nalert"><h2>Nurses asking for a login link (${help.length})</h2><p class="sub">They forgot the password or never set one. Create a new link and send it on WhatsApp.</p><ul class="feed">${help.map((x) => `<li><span><b>${esc(x.name)}</b> <small>${x.nurse ? esc(x.nurse) + ' · ' : ''}${dt(x.at)}</small></span><span class="actions"><button class="btn sm primary" data-ll="${esc(x.nurse || x.reg)}" data-llk="${x.nurse ? 'nurses' : 'registrations'}">Create link</button> <button class="btn sm" data-lldone="${esc(x.nurse || x.reg)}" data-llk="${x.nurse ? 'nurse' : 'reg'}">Done</button></span></li>`).join('')}</ul></div><br>` : ''}
@@ -597,6 +598,28 @@ async function nurseList(c) {
     $$('#nrows [data-lst]').forEach((b) => (b.onclick = guard(async () => { b.disabled = true; try { await api('/nurses/' + b.dataset.lst + '/list', { method: 'POST' }); toast('Listed. The website updates in a few minutes.'); refreshPub(); nurseList(c); } catch (x) { toast(x.message); location.hash = '#/nurses/' + b.dataset.lst; } })));
   };
   $('#nq').oninput = draw; $('#ns').onchange = draw; draw();
+
+  // compare what the admin marked to show with what the live website shows now
+  (async function siteCheck() {
+    const box = $('#nsite'); if (!box) return;
+    let html = '', p = {};
+    try { html = await (await fetch('/nurses/?v=' + Date.now(), { cache: 'no-store' })).text(); p = await api('/publish'); } catch { return; }
+    const onSite = new Set([...html.matchAll(/data-np-card="(HN-N-\d{4,6})"/g)].map((x) => x[1]));
+    const want = nurses.filter((n) => publicIds.includes(n.id)), missing = want.filter((n) => !onSite.has(n.id));
+    const extra = [...onSite].filter((id) => !publicIds.includes(id));
+    const run = p.queued || p.state === 'running';
+    const ok = !missing.length && !extra.length;
+    box.innerHTML = `<div class="card ${ok ? 'npend' : 'nalert'}"><h2>On the website</h2>
+     <p><b>${want.length}</b> nurse${want.length === 1 ? '' : 's'} marked to show in this panel · <b>${onSite.size}</b> showing on <a href="/nurses/" target="_blank" rel="noopener">hirenurse.pk/nurses/</a> now.</p>
+     ${missing.length ? `<p class="sub">Not on the website yet: ${missing.map((n) => `<a href="#/nurses/${esc(n.id)}">${esc(n.name)}</a>`).join(', ')}.</p>` : ''}
+     ${extra.length ? `<p class="sub">Still on the website but no longer marked to show: ${extra.map(esc).join(', ')}.</p>` : ''}
+     ${run ? '<p><span class="badge warn">The website is updating now. This takes 1 to 3 minutes.</span></p>'
+       : p.state === 'failed' ? `<p><span class="badge bad">The last website update failed.</span> Send this message to your developer:</p><pre class="log">${esc((p.log || '').split('\n').filter(Boolean).slice(-15).join('\n'))}</pre><p class="actions"><button class="btn primary" id="nsitego">Try again</button></p>`
+       : ok ? '' : '<p class="actions"><button class="btn primary" id="nsitego">Update the website now</button></p>'}
+     ${want.length === 0 && nurses.length ? '<p class="sub">To show a nurse, open her profile, tick "Show on website" and press Save, or press List next to her name below.</p>' : ''}</div><br>`;
+    if ($('#nsitego')) $('#nsitego').onclick = guard(async () => { await api('/publish', { method: 'POST' }); toast('Updating the website. This takes 1 to 3 minutes.'); refreshPub(); siteCheck(); });
+    if (run && route() === 'nurses') { clearTimeout(siteCheck.t); siteCheck.t = setTimeout(siteCheck, 8000); }
+  })();
   setRegCount(pending.filter((r) => r.status === 'new').length);
   $$('[data-open]').forEach((b) => (b.onclick = guard(async () => { const { lead } = await api('/leads/' + b.dataset.open); openLead(lead, [lead], () => nurseList(c)); })));
   $$('[data-ll]').forEach((b) => (b.onclick = guard(() => loginLink(b.dataset.llk, b.dataset.ll))));
@@ -758,7 +781,7 @@ async function nurseEditor(c, id) {
   };
   if ($('#nlist')) $('#nlist').onclick = guard(async () => { await api('/nurses/' + encodeURIComponent(id), { method: 'PUT', body: collect() }); await api('/nurses/' + encodeURIComponent(id) + '/list', { method: 'POST' }); toast('Listed. The website updates in a few minutes.'); refreshPub(); nurseEditor(c, id); });
   if ($('#nunlist')) $('#nunlist').onclick = guard(async () => { if (!confirm('Take this nurse off the website?')) return; await api('/nurses/' + encodeURIComponent(id) + '/unlist', { method: 'POST' }); toast('Taken off. The website updates in a few minutes.'); refreshPub(); nurseEditor(c, id); });
-  $('#nsave').onclick = guard(async () => { const r = await api('/nurses/' + encodeURIComponent(id), { method: 'PUT', body: collect() }); afterSave(r.nurse.published ? 'Nurse profile saved' : 'Saved as draft'); const cur = $('#ntabs button.on')?.dataset.t; await nurseEditor(c, id); $(`#ntabs [data-t="${cur}"]`)?.click(); });
+  $('#nsave').onclick = guard(async () => { const r = await api('/nurses/' + encodeURIComponent(id), { method: 'PUT', body: collect() }); if (r.publishing) { toast(r.nurse.published ? 'Saved. The website updates in a few minutes.' : 'Saved. Taking her off the website in a few minutes.'); refreshPub(); } else afterSave(r.nurse.published ? 'Nurse profile saved' : 'Saved as draft'); const cur = $('#ntabs button.on')?.dataset.t; await nurseEditor(c, id); $(`#ntabs [data-t="${cur}"]`)?.click(); });
   $('#nprev').onclick = async () => {
     const w = window.open('about:blank', '_blank'); const go = () => { if (w) w.location = '/api/admin/nurses/' + encodeURIComponent(id) + '/preview'; };
     try { const body = collect(); body.nurse.published = N.published; await api('/nurses/' + encodeURIComponent(id), { method: 'PUT', body }); afterSave('Changes saved, preview opened'); } catch (e) { toast('Preview shows the last saved version: ' + e.message); }

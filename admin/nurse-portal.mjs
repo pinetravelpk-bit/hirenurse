@@ -284,6 +284,7 @@ export function createPortal(c) {
     delete changes[n.id]; saveChanges(); saveAll();
     await fsp.rm(path.join(STAGE, n.id), { recursive: true, force: true });
     markDirty(U, `Approved profile changes from nurse ${n.name} (${n.id})`);
+    if (n.published && c.requestPublish) c.requestPublish(U);
     return { ok: true, problems: publishProblems(n) };
   }
   async function handleAdmin(req, res, route, user, M, canPrivate) {

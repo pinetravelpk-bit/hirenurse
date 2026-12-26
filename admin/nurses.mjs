@@ -144,7 +144,7 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
   const find = (id) => nurses.find((n) => n.id === id);
   const blankPriv = () => cleanPrivate({});
   const portal = createPortal({ DATA, send, readJsonBody, readBody, sniff, limited, ipOf, log, markDirty, mailReady, sendMail, base, secure, readJson, writeJson,
-    find, regs, saveRegs, getPriv: (id) => priv[id], setPriv: (id, v) => { priv[id] = v; }, savePriv, saveAll, cleanNurse, cleanPrivate, publishProblems, MIN_PHOTOS, DOC_TYPES, REG_DIR, PRIV_DIR, MEDIA_DIR, slugify });
+    find, regs, saveRegs, getPriv: (id) => priv[id], setPriv: (id, v) => { priv[id] = v; }, savePriv, saveAll, cleanNurse, cleanPrivate, publishProblems, MIN_PHOTOS, DOC_TYPES, REG_DIR, PRIV_DIR, MEDIA_DIR, slugify, requestPublish });
 
   const expiry = (n) => {
     if (!n.pnmcExpiry) return n.pnmcNo ? 'nodate' : 'none';
@@ -179,7 +179,7 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
     if (route === '/nurses/options' && M === 'GET') return send(res, 200, { SPECIALIZATIONS, SKILLS, CHECKS, DEGREES, TITLES, EMPLOYMENT, SHIFTS, TIMINGS, ORG_TYPES, LANGS, SHIFT_STATUS, RATING_KEYS, NURSE_CITIES, MIN_PHOTOS, DOC_TYPES });
     if (route === '/nurses' && M === 'GET') {
       const pending = pendingList();
-      return send(res, 200, { nurses: nurses.map(summary), pending, alerts: alerts(), canPrivate: canPrivate(user), ...portal.summaryLists() });
+      return send(res, 200, { nurses: nurses.map(summary), pending, alerts: alerts(), canPrivate: canPrivate(user), ...portal.summaryLists(), publicIds: nurses.filter((n) => n.published && !publishProblems(n).length).map((n) => n.id) });
     }
     if (route === '/nurses' && M === 'POST') {
       const b = await readJsonBody(req);
@@ -242,10 +242,12 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
           if (!canPrivate(user)) return send(res, 403, { error: 'You do not have access to private nurse details.' });
           priv[n.id] = { ...cleanPrivate(b.private), docs: priv[n.id]?.docs || [] }; savePriv();
         }
+        const wasPublic = n.published;
         Object.assign(n, next); for (const k of Object.keys(n)) if (!(k in next)) delete n[k];
         saveAll();
         markDirty(U, `Saved nurse ${n.name} (${n.id})${n.published ? '' : ' (not published)'}`);
-        return send(res, 200, { ok: true, nurse: n, problems: publishProblems(n), complete: completeness(n) });
+        const publishing = (wasPublic || n.published) ? requestPublish(U) : false;
+        return send(res, 200, { ok: true, nurse: n, problems: publishProblems(n), complete: completeness(n), publishing });
       }
       if (M === 'DELETE') {
         if (user.role !== 'owner') return send(res, 403, { error: 'Only the owner can delete a nurse profile.' });
