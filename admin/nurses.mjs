@@ -95,6 +95,21 @@ export function publishProblems(n) {
   return p;
 }
 
+// A plain, factual introduction built from the nurse's own details, used when she wrote none
+export function autoIntro(n) {
+  const lab = (list, k) => (list.find((x) => x[0] === k) || [, k])[1].toLowerCase();
+  const join = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a.at(-1) : a[0] || '');
+  const parts = [`${n.title || 'Nurse'} in ${n.city || 'Pakistan'}${n.experience ? ` with ${n.experience} year${n.experience == 1 ? '' : 's'} of experience` : ''}.`];
+  const deg = (n.degrees || [])[0]; if (deg?.degree) parts.push(`Qualification: ${deg.degree}${deg.institute ? ', ' + deg.institute : ''}.`);
+  if ((n.specs || []).length) parts.push(`Gives ${join(n.specs.slice(0, 4).map((k) => lab(SPECIALIZATIONS, k)))}.`);
+  if ((n.languages || []).length) parts.push(`Speaks ${join(n.languages)}.`);
+  const sh = n.avail?.shifts || []; if (sh.length) parts.push(`Works ${join(sh.map((x) => x.toLowerCase()))}.`);
+  if ((n.areas || []).length) parts.push(`Can work in ${join(n.areas.slice(0, 4))}.`);
+  let t = parts.join(' ');
+  if (t.length < 80) t += ' Book an interview through HireNurse.pk to discuss your patient\x27s needs.';
+  return t;
+}
+
 // Only the fields that may appear on the website
 function publicNurse(n, priv) {
   return {
@@ -110,7 +125,7 @@ function publicNurse(n, priv) {
   };
 }
 
-export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, readBody, sniff, log, markDirty, getLeads, mailReady, sendMail, getUsers, day, addLead, limited, ipOf, deviceOf, base, secure }) {
+export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, readBody, sniff, log, markDirty, getLeads, mailReady, sendMail, getUsers, day, addLead, limited, ipOf, deviceOf, base, secure, requestPublish }) {
   const PRIV_DIR = path.join(DATA, 'private', 'nurse-docs');
   let nurses = readJson('nurses.json', []);
   let priv = readJson('nurses-private.json', {});
@@ -197,6 +212,18 @@ export function createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, 
       if (lead) { lead.nurse = n.id; writeJson('leads.json', getLeads()); }
       log(U, `Added nurse ${n.name} (${n.id})`);
       return send(res, 200, { ok: true, id: n.id });
+    }
+    // one click: put a reviewed nurse on the website (fills a factual intro if she wrote none) and publish
+    if ((m = route.match(/^\/nurses\/(HN-N-\d{4,6})\/(list|unlist)$/)) && M === 'POST') {
+      const n = find(m[1]); if (!n) return send(res, 404, { error: 'Nurse not found.' });
+      if (m[2] === 'unlist') { n.published = false; n.updated = Date.now(); saveAll(); markDirty(U, `Took ${n.name} (${n.id}) off the website`); requestPublish(U); return send(res, 200, { ok: true }); }
+      if (String(n.intro || '').length < 80) n.intro = autoIntro(n);
+      const probs = publishProblems(n);
+      if (probs.length) { saveAll(); return send(res, 400, { error: 'This profile cannot go on the website yet: ' + probs.join(' '), problems: probs }); }
+      n.published = true; n.updated = Date.now(); saveAll();
+      markDirty(U, `Listed ${n.name} (${n.id}) on the website`);
+      const started = requestPublish(U);
+      return send(res, 200, { ok: true, slug: n.slug, publishing: started });
     }
     if ((m = route.match(/^\/nurses\/(HN-N-\d{4,6})$/))) {
       const n = find(m[1]); if (!n) return send(res, 404, { error: 'Nurse not found.' });

@@ -216,7 +216,7 @@ function requestPublish(user) {
 }
 
 // ---------- nurse profiles (admin/nurses.mjs) ----------
-const nurseApi = createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, readBody, sniff, log, markDirty, getLeads: () => leads, mailReady, sendMail, getUsers: () => users, day, limited, ipOf, deviceOf: device, base: BASE, secure: SECURE,
+const nurseApi = createNurseApi({ DATA, readJson, writeJson, send, readJsonBody, readBody, sniff, log, markDirty, getLeads: () => leads, mailReady, sendMail, getUsers: () => users, day, limited, ipOf, deviceOf: device, base: BASE, secure: SECURE, requestPublish,
   addLead: (lead) => { leads.unshift(lead); leads = leads.slice(0, 20000); writeJson('leads.json', leads); } });
 
 // ---------- overview ----------

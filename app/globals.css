@@ -964,3 +964,16 @@ footer .footer-grid a{display:block}
 .pf input:focus,.pf select:focus,.pf textarea:focus{outline-color:#00a3a8}
 .pf .nr-drop label.btn{display:inline-flex}
 .pf input[type=file]{max-width:100%}
+
+/* nurse marketplace strips and empty state */
+.np-strip-sec .wrap{display:block}
+.np-strip-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px;margin-bottom:16px}
+.np-strip-head h2{margin:4px 0 6px}
+.np-strip-head p{margin:0;max-width:720px;color:var(--copy)}
+.np-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.np-strip-sec.in-page{margin:22px 0}
+.np-mini .np-cbody .btn{margin-top:auto;align-self:flex-start}
+.np-empty{border-radius:20px;padding:24px;margin:0 0 22px}
+.np-empty h2{margin:4px 0 8px}
+.np-empty p{max-width:760px;color:var(--copy)}
+@media (max-width:600px){.np-strip{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}.np-empty{padding:18px 16px}}
