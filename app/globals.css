@@ -977,3 +977,7 @@ footer .footer-grid a{display:block}
 .np-empty h2{margin:4px 0 8px}
 .np-empty p{max-width:760px;color:var(--copy)}
 @media (max-width:600px){.np-strip{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}.np-empty{padding:18px 16px}}
+
+/* always-visible Nurses button when the main menu is folded away */
+.nav-nurses{display:none!important}
+@media (min-width:541px) and (max-width:1280px){.nav-nurses{display:inline-flex!important;align-items:center;gap:6px}}
