@@ -981,3 +981,9 @@ footer .footer-grid a{display:block}
 /* always-visible Nurses button when the main menu is folded away */
 .nav-nurses{display:none!important}
 @media (min-width:541px) and (max-width:1280px){.nav-nurses{display:inline-flex!important;align-items:center;gap:6px}}
+
+/* brand logo image */
+.logo .logo-img{display:block;height:52px;width:auto;max-width:none}
+@media (max-width:540px){.logo .logo-img{height:38px}}
+.footer-grid .logo{display:inline-block;background:#fff;border-radius:14px;padding:8px 14px}
+.footer-grid .logo .logo-img{height:44px}

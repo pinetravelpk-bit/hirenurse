@@ -1,5 +1,5 @@
 /* HireNurse.pk service worker: fast repeat visits and an offline fallback */
-const V='hn-v2';const CORE=['/','/care-packages/','/services/','/contact/','/icon-192.png','/interactions.js'];
+const V='hn-v3';const CORE=['/','/care-packages/','/services/','/contact/','/icon-192.png','/interactions.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);if(u.origin!==location.origin)return;if(/^\/(admin|api)(\/|$)/.test(u.pathname))return;

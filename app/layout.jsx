@@ -14,7 +14,7 @@ export const metadata = {
   category: 'Healthcare staffing',
   formatDetection: { telephone: true, email: true, address: true },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 } },
-  icons: { icon: [{ url: '/favicon.ico', sizes: 'any' }, { url: '/icon.svg', type: 'image/svg+xml' }], apple: '/apple-touch-icon.png' },
+  icons: { icon: [{ url: '/favicon.ico?v=2', sizes: 'any' }, { url: '/favicon-96.png?v=2', type: 'image/png', sizes: '96x96' }], apple: '/apple-touch-icon.png?v=2' },
   manifest: '/manifest.webmanifest',
   appleWebApp: { capable: true, title: 'HireNurse', statusBarStyle: 'default' },
   verification: { google: verification.google, other: { ...(verification.bing ? { 'msvalidate.01': verification.bing } : {}), ...(verification.yandex ? { 'yandex-verification': verification.yandex } : {}) } },
