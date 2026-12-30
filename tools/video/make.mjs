@@ -18,8 +18,8 @@ const VOICE = process.env.HN_VOICE || path.join(HERE, 'voice.onnx');
 const FPS = 25, XF = 0.4, LEAD = 0.5, GAP = 0.22, TAIL = 0.55;
 
 const FORMATS = {
-  web: { w: 1280, h: 720, cls: 'wide', photo: { x: 812, y: 152, s: 404 }, crf: 27, ab: '80k' },
-  tiktok: { w: 1080, h: 1920, cls: 'tall', photo: { x: 250, y: 200, s: 580 }, crf: 24, ab: '128k' },
+  web: { w: 1280, h: 720, cls: 'wide', photo: { x: 812, y: 152, s: 404 }, crf: 31, ab: '48k' },
+  tiktok: { w: 1080, h: 1920, cls: 'tall', photo: { x: 250, y: 200, s: 580 }, crf: 26, ab: '112k' },
 };
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -150,11 +150,11 @@ function joinScenes(fmt, files, timings, audio, out) {
   }
   g += `${prev}format=yuv420p[v]`;
   return runAsync('ffmpeg', [...args, '-filter_complex', g, '-map', '[v]', '-map', `${files.length}:a`, '-c:v', 'libx264', '-preset', 'medium', '-crf', String(fmt.crf),
-    '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', fmt.ab, '-ar', '44100', '-movflags', '+faststart', '-shortest', out]);
+    '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-c:a', 'aac', '-b:a', fmt.ab, '-ar', '44100', '-movflags', '+faststart', '-shortest', out]);
 }
 
 async function makeOne(browser, pagePath, outdir) {
-  const script = buildScript(pagePath);
+  const script = await buildScript(pagePath);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hnvid-'));
   // 1. voice
   const lines = script.scenes.flatMap((s) => s.lines.map((l) => l.vo));
@@ -192,7 +192,9 @@ async function makeOne(browser, pagePath, outdir) {
   }
   await pool(jobs, 3);
   await pool(joins, 2);
-  fs.writeFileSync(path.join(outdir, `${script.slug}.txt`), `${script.title}\n/${pagePath.join('/')}/\n\n${script.scenes.map((s) => s.lines.map((l) => l.say).join('\n')).join('\n\n')}\n`);
+  // poster for the website player: the title scene with all its text in place
+  await runAsync('ffmpeg', ['-y', '-ss', String(Math.max(0.5, timings[0].dur - XF - 0.3)), '-i', made[0], '-frames:v', '1', '-q:v', '7', path.join(outdir, `${script.slug}.jpg`)]);
+  fs.writeFileSync(path.join(outdir, `${script.slug}.json`), JSON.stringify({ page: '/' + pagePath.map((x) => x + '/').join(''), title: script.title, description: script.description, seconds: Math.round(total), made: new Date().toISOString().slice(0, 10), script: script.scenes.map((s) => s.lines.map((l) => l.say)) }, null, 1));
   fs.rmSync(tmp, { recursive: true, force: true });
   return { slug: script.slug, seconds: Math.round(total), files: made };
 }
@@ -203,8 +205,9 @@ fs.mkdirSync(outdir, { recursive: true });
 const { chromium } = require('playwright');
 const browser = await chromium.launch();
 for (const p of paths) {
-  const t = Date.now();
-  try { const r = await makeOne(browser, p.split('/').filter(Boolean), path.resolve(outdir)); console.log(`${r.slug}: ${r.seconds}s video, made in ${Math.round((Date.now() - t) / 1000)}s`); }
+  const t = Date.now(); const slug = p.split('/').filter(Boolean).join('-') || 'home';
+  if (fs.existsSync(path.join(outdir, `${slug}.json`))) continue;
+  try { const r = await makeOne(browser, p === 'home' ? [] : p.split('/').filter(Boolean), path.resolve(outdir)); console.log(`${r.slug}: ${r.seconds}s video, made in ${Math.round((Date.now() - t) / 1000)}s`); }
   catch (e) { console.error(`${p}: FAILED ${String(e.stderr || e.message || e).slice(-600)}`); process.exitCode = 1; }
 }
 await browser.close();

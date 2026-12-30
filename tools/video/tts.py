@@ -7,7 +7,24 @@
 import json, sys, wave, array
 
 
+def speak_kokoro(model, lines_file, outdir):
+    import os
+    import soundfile as sf
+    from kokoro_onnx import Kokoro
+    k = Kokoro(model, os.path.join(os.path.dirname(model), "voices-v1.0.bin"))
+    name = os.environ.get("HN_VOICE_NAME", "af_heart")
+    lang = "en-gb" if name.startswith("b") else "en-us"
+    out = []
+    for i, text in enumerate(json.load(open(lines_file))):
+        audio, rate = k.create(text, voice=name, speed=1.0, lang=lang)
+        sf.write(f"{outdir}/l{i}.wav", audio, rate, subtype="PCM_16")
+        out.append(len(audio) / rate)
+    print(json.dumps(out))
+
+
 def speak(model, lines_file, outdir):
+    if "kokoro" in model.rsplit("/", 1)[-1]:
+        return speak_kokoro(model, lines_file, outdir)
     from piper import PiperVoice, SynthesisConfig
     voice = PiperVoice.load(model)
     cfg = SynthesisConfig(length_scale=0.94)
