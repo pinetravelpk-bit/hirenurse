@@ -15,6 +15,14 @@
   "made": "2026-12-30",
   "transcript": "About HireNurse.pk. About HireNurse.pk: an independent home healthcare and nurse staffing platform in 7 Pakistani cities, with checked professionals and written quotes. Is HireNurse.pk a hospital or a clinic? No. We arrange nurses, attendants, therapists, home visits and equipment for care at home, and staff for facilities. What we arrange, and where our role stops. Nurses for clinical care at home. Patient attendants and caregivers for personal care. Single home visits for injections. Physiotherapy at home and doctor visits at home. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Get a free quote. Visit hirenurse.pk. In an emergency, call 1122."
  },
+ "/about/ceo/": {
+  "slug": "about-ceo",
+  "title": "Syed Mudassir Hussain Shah",
+  "description": "Founder & CEO, HireNurse.pk",
+  "seconds": 32,
+  "made": "2026-12-30",
+  "transcript": "Syed Mudassir Hussain Shah. Founder & CEO, HireNurse.pk Who is the CEO of HireNurse.pk? Syed Mudassir Hussain Shah, also known as S M Shah, is the founder and CEO of HireNurse.pk. His role at HireNurse.pk. Service range. Partnerships. Technology and reach. Trust. Learn more about us. Visit hirenurse.pk. Home healthcare and nursing in Pakistan."
+ },
  "/care-packages/": {
   "slug": "care-packages",
   "title": "Home Nurse Cost in Pakistan: Charges and Care Packages",
@@ -22,6 +30,62 @@
   "seconds": 58,
   "made": "2026-12-30",
   "transcript": "Home Nurse Cost in Pakistan: Charges and Care Packages. Typical market ranges for nurses, attendants, caregivers, visits and equipment, with a calculator and a clear explanation of what changes the price. How much does a home nurse cost in Pakistan? A diploma home nurse in Pakistan typically costs about PKR 60,000 to 100,000 per month for a 12-hour shift and PKR 90,000 to 150,000 for 24-hour care. How to keep costs reasonable without cutting safety. Match the carer to the need. Step down as the patient improves. Book monthly. Use live-in care. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Get a written quote. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/care-packages/faisalabad/": {
+  "slug": "care-packages-faisalabad",
+  "title": "Home Nurse Charges in Faisalabad",
+  "description": "Estimated costs of home nursing, attendants, caregivers and visits in Faisalabad, with flexible options for working families.",
+  "seconds": 57,
+  "made": "2026-12-30",
+  "transcript": "Home Nurse Charges in Faisalabad. Estimated costs of home nursing, attendants, caregivers and visits in Faisalabad, with flexible options for working families. What does a home nurse cost in Faisalabad? Estimated home nurse charges in Faisalabad are PKR 60,000 to 100,000 per month for a diploma nurse on a 12-hour shift and PKR 90,000 to 150,000 for 24-hour care. Covering only the hours you need. Day shift only (8 am to 8 pm). Night shift only (8 pm to 8 am). Visits only. A mix. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Get a Faisalabad quote. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/care-packages/islamabad/": {
+  "slug": "care-packages-islamabad",
+  "title": "Home Nurse Charges in Islamabad",
+  "description": "Typical costs for nurses, caregivers, attendants, parents care packages and home visits in Islamabad, explained for local and overseas families.",
+  "seconds": 63,
+  "made": "2026-12-30",
+  "transcript": "Home Nurse Charges in Islamabad. Typical costs for nurses, caregivers, attendants, parents care packages and home visits in Islamabad, explained for local and overseas families. What does home nursing cost in Islamabad? In Islamabad, a diploma nurse on a 12-hour shift is estimated at PKR 60,000 to 100,000 per month, and 24-hour nursing care at PKR 90,000 to 150,000. Caregiver and attendant charges in Islamabad. Patient attendant charges in Islamabad. Full time patient attendant charges in Islamabad. Live in attendant charges in Islamabad. Elderly caregiver charges in Islamabad. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Get an Islamabad quote. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/care-packages/karachi/": {
+  "slug": "care-packages-karachi",
+  "title": "Home Nurse Charges in Karachi",
+  "description": "What home nursing, attendants, caregivers and home visits typically cost in Karachi, and why travel and timing matter more here than anywhere else.",
+  "seconds": 61,
+  "made": "2026-12-30",
+  "transcript": "Home Nurse Charges in Karachi. What home nursing, attendants, caregivers and home visits typically cost in Karachi, and why travel and timing matter more here than anywhere else. How much does a home nurse cost in Karachi? Estimated home nurse charges in Karachi are about PKR 60,000 to 100,000 per month for a diploma nurse on a 12-hour shift and PKR 90,000 to 150,000 for 24-hour care. Home visit charges in Karachi. Nurse home visit charges in Karachi. Injection at home charges in Karachi. IV drip at home charges in Karachi. Wound dressing at home charges in Karachi. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Get a Karachi quote. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/care-packages/lahore/": {
+  "slug": "care-packages-lahore",
+  "title": "Home Nurse Charges in Lahore",
+  "description": "Estimated rates for nurses, attendants, caregivers, baby nurses and home visits in Lahore, with worked examples and what changes the price.",
+  "seconds": 59,
+  "made": "2026-12-30",
+  "transcript": "Home Nurse Charges in Lahore. Estimated rates for nurses, attendants, caregivers, baby nurses and home visits in Lahore, with worked examples and what changes the price. What are home nurse charges in Lahore? In Lahore, a diploma home nurse on a 12-hour shift usually falls in the range of PKR 60,000 to 100,000 per month, and 24-hour nursing care in the range of PKR 90,000 to 150,000. Visit charges in Lahore. Nurse home visit charges in Lahore. Injection at home charges in Lahore. IV drip at home charges in Lahore. Wound dressing at home charges in Lahore. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Get a Lahore quote. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/care-packages/multan/": {
+  "slug": "care-packages-multan",
+  "title": "Home Nurse Charges in Multan",
+  "description": "Estimated costs of home nursing, attendants and visits in Multan, with notes on summer care and patients from across South Punjab.",
+  "seconds": 59,
+  "made": "2026-12-30",
+  "transcript": "Home Nurse Charges in Multan. Estimated costs of home nursing, attendants and visits in Multan, with notes on summer care and patients from across South Punjab. How much does a home nurse cost in Multan? Estimated home nurse charges in Multan are PKR 60,000 to 100,000 per month for a diploma nurse on a 12-hour shift and PKR 90,000 to 150,000 for 24-hour care. Attendant and caregiver charges in Multan. Patient attendant charges in Multan. Live in attendant charges in Multan. Elderly caregiver charges in Multan. Senior care at home charges in Multan. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Get a Multan quote. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/care-packages/peshawar/": {
+  "slug": "care-packages-peshawar",
+  "title": "Home Nurse Charges in Peshawar",
+  "description": "Estimated costs of home nursing, attendants, caregivers and visits in Peshawar, including short-term care for patients recovering away from home.",
+  "seconds": 60,
+  "made": "2026-12-30",
+  "transcript": "Home Nurse Charges in Peshawar. Estimated costs of home nursing, attendants, caregivers and visits in Peshawar, including short-term care for patients recovering away from home. What are home nursing charges in Peshawar? Estimated home nursing charges in Peshawar are PKR 60,000 to 100,000 per month for a diploma nurse on 12-hour shifts and PKR 90,000 to 150,000 for 24-hour care, with short bookings priced per day. Short-term care for patients staying in Peshawar. Match the care to the stage of recovery. Use visits where possible. Plan the end date. Ask the nurse to teach the family. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Get a Peshawar quote. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/care-packages/rawalpindi/": {
+  "slug": "care-packages-rawalpindi",
+  "title": "Home Nurse Charges in Rawalpindi",
+  "description": "Estimated costs for home nurses, attendants, caregivers and visits in Rawalpindi, with examples from cardiac, stroke and elderly care.",
+  "seconds": 61,
+  "made": "2026-12-30",
+  "transcript": "Home Nurse Charges in Rawalpindi. Estimated costs for home nurses, attendants, caregivers and visits in Rawalpindi, with examples from cardiac, stroke and elderly care. How much is a home nurse in Rawalpindi? Estimated home nurse charges in Rawalpindi are PKR 60,000 to 100,000 per month for a diploma nurse on a 12-hour shift and PKR 90,000 to 150,000 for 24-hour nursing. Attendant and caregiver charges in Rawalpindi. Patient attendant charges in Rawalpindi. Full time patient attendant charges in Rawalpindi. Live in attendant charges in Rawalpindi. Elderly caregiver charges in Rawalpindi. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Get a Rawalpindi quote. Visit hirenurse.pk. In an emergency, call 1122."
  },
  "/cities/": {
   "slug": "cities",
@@ -46,6 +110,110 @@
   "seconds": 73,
   "made": "2026-12-30",
   "transcript": "Home Healthcare Services in Islamabad. Care at home for Islamabad's sectors and societies, with services built around elderly parents and the families who look after them from near and far. What home healthcare services does HireNurse.pk offer in Islamabad? In Islamabad, HireNurse.pk arranges home nurses, caregivers and attendants, elderly, dementia, stroke, cancer and palliative care, physiotherapy and other therapy at home, doctor home visits, lab tests at home, medicine delivery, medical escorts for appointments, medical equipment on rent or for sale, and staffing for hospitals, clinics, schools and offices, across the F, G, E, I and D sectors and the major housing societies. Main services in Islamabad. Home nursing in Islamabad. Patient attendants in Islamabad. Physiotherapy at home in Islamabad. Home care charges in Islamabad. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request care in Islamabad. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/cities/islamabad/b-17/": {
+  "slug": "cities-islamabad-b-17",
+  "title": "Home Nursing and Patient Care in B-17 Islamabad",
+  "description": "Practical home care for families who have moved out to Multi Gardens on GT Road, where planning ahead matters more than in the city centre.",
+  "seconds": 64,
+  "made": "2026-12-30",
+  "transcript": "Home Nursing and Patient Care in B-17 Islamabad. Practical home care for families who have moved out to Multi Gardens on GT Road, where planning ahead matters more than in the city centre. Is home nursing available in B-17 Islamabad? Yes. HireNurse.pk arranges nurses, attendants, caregivers and physiotherapists in B-17 (Multi Gardens) and nearby areas such as Tarnol, D-17 and G-15. Live-in care is often the practical choice. A private room or a clearly separate space to sleep. Regular meals and access to a bathroom. Agreed rest hours each day. A clear list of duties, written in the quote. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request care in B-17 Islamabad. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/cities/islamabad/dha-islamabad/": {
+  "slug": "cities-islamabad-dha-islamabad",
+  "title": "Home Nursing and Patient Care in DHA Islamabad",
+  "description": "Care for retired couples and for parents whose children live abroad, arranged phase by phase on both the GT Road and Expressway sides of DHA.",
+  "seconds": 57,
+  "made": "2026-12-30",
+  "transcript": "Home Nursing and Patient Care in DHA Islamabad. Care for retired couples and for parents whose children live abroad, arranged phase by phase on both the GT Road and Expressway sides of DHA. How do I arrange a nurse at home in DHA Islamabad for my parents? Contact HireNurse.pk with your parents' needs, the DHA phase and sector, and the hours of care. What we provide in DHA homes. A nurse at home in DHA Islamabad for injections. Attendants and caregivers for personal care. Dementia and stroke care at home. Doctor visits. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request care in DHA Islamabad. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/cities/islamabad/f-10/": {
+  "slug": "cities-islamabad-f-10",
+  "title": "Home Nursing and Patient Care in F-10, Islamabad",
+  "description": "Nurses, attendants and physiotherapists for F-10 families in apartments and family houses, with care planned around the space you actually have.",
+  "seconds": 55,
+  "made": "2026-12-30",
+  "transcript": "Home Nursing and Patient Care in F-10, Islamabad. Nurses, attendants and physiotherapists for F-10 families in apartments and family houses, with care planned around the space you actually have. Can home nursing work in an F-10 apartment? Yes. HireNurse.pk arranges nurses, attendants and physiotherapists for F-10 apartments as well as houses. Care that fits the home you have. Which floor is the patient on, and is there a working lift. Is there somewhere a live-in carer could rest. Who else is at home during the day and at night. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request care in F-10 Islamabad. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/cities/islamabad/f-11/": {
+  "slug": "cities-islamabad-f-11",
+  "title": "Home Nursing for Working Families in F-11, Islamabad",
+  "description": "Nurses and carers for F-11 households where everyone works, arranged around office hours, school runs and the times you can actually be at home.",
+  "seconds": 66,
+  "made": "2026-12-30",
+  "transcript": "Home Nursing for Working Families in F-11, Islamabad. Nurses and carers for F-11 households where everyone works, arranged around office hours, school runs and the times you can actually be at home. Can I get a day nurse in F-11 Islamabad while we are at work? Yes. HireNurse.pk arranges day-only nurses, attendants and caregivers in F-11, usually on 12-hour shifts timed to cover your working day, with a written handover each evening. Nursing visits before or after work. An injection or insulin dose prescribed by the doctor. A wound dressing on the way to or from another visit. A catheter change or check. A fasting blood sample collected at home before breakfast. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request care in F-11 Islamabad. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/cities/islamabad/f-6/": {
+  "slug": "cities-islamabad-f-6",
+  "title": "Home Nursing and Care for Elders in F-6, Islamabad",
+  "description": "Nurses, attendants and therapists for the long-settled households of F-6, from a few hours of help each day to care around the clock.",
+  "seconds": 54,
+  "made": "2026-12-30",
+  "transcript": "Home Nursing and Care for Elders in F-6, Islamabad. Nurses, attendants and therapists for the long-settled households of F-6, from a few hours of help each day to care around the clock. How do I arrange home nursing services in F-6 Islamabad? Tell HireNurse.pk who the patient is, what help they need, the hours you want covered and your street in F-6. Who asks us for help in F-6. Help after a fall, a hip fracture or a short hospital stay. Daily injections. Comfort care for someone whose illness is advanced. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request care in F-6 Islamabad. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/cities/islamabad/f-7/": {
+  "slug": "cities-islamabad-f-7",
+  "title": "Home Nursing and Elderly Care in F-7, Islamabad",
+  "description": "Step-by-step support for F-7 parents who live on their own, with clear updates for children in other cities or abroad.",
+  "seconds": 59,
+  "made": "2026-12-30",
+  "transcript": "Home Nursing and Elderly Care in F-7, Islamabad. Step-by-step support for F-7 parents who live on their own, with clear updates for children in other cities or abroad. What help is available for an elderly parent living alone in F-7? HireNurse.pk can start with regular welfare visits by a nurse, move to a day caregiver when daily tasks get harder, and arrange live-in or 24-hour care when the parent can no longer be alone. Signs that a parent needs more help. Unpaid bills. The same clothes worn for several days. Clothes hanging loose, an empty fridge or skipped meals. Unexplained bruises. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request care in F-7 Islamabad. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/cities/islamabad/f-8/": {
+  "slug": "cities-islamabad-f-8",
+  "title": "Home Nursing and Recovery Care in F-8, Islamabad",
+  "description": "Nurses, attendants and physiotherapists for F-8 patients coming home after an operation or a hospital stay, for a few visits or a few weeks.",
+  "seconds": 62,
+  "made": "2026-12-30",
+  "transcript": "Home Nursing and Recovery Care in F-8, Islamabad. Nurses, attendants and physiotherapists for F-8 patients coming home after an operation or a hospital stay, for a few visits or a few weeks. Can I get a nurse at home in F-8 Islamabad after an operation? Yes. HireNurse.pk arranges nurses in F-8 for recovery after surgery, from single visits for dressings, injections or drips to 12-hour, night or 24-hour shifts. Why the first few days at home matter. New tablets mixed up with the old ones. A dressing that should have been changed. A fall on the first night, on the way to the bathroom. Poor drinking and eating. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request a nurse in F-8 Islamabad. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/cities/islamabad/g-10/": {
+  "slug": "cities-islamabad-g-10",
+  "title": "Home Nursing and Long-Term Care in G-10, Islamabad",
+  "description": "Practical help for G-10 families who share the care of a parent or relative over months, with paid carers filling the hours the family cannot.",
+  "seconds": 62,
+  "made": "2026-12-30",
+  "transcript": "Home Nursing and Long-Term Care in G-10, Islamabad. Practical help for G-10 families who share the care of a parent or relative over months, with paid carers filling the hours the family cannot. How can our family afford long-term care in G-10? Many G-10 families combine their own time with paid help. HireNurse.pk can arrange an attendant for the hours no relative can cover, plus nursing visits only when a clinical task is needed, and review the plan each month. Sharing the care across the family. Mark the hours each relative can genuinely cover. Notice where the same person appears every day. Fill the remaining hours with paid help. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request care in G-10 Islamabad. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/cities/islamabad/g-11/": {
+  "slug": "cities-islamabad-g-11",
+  "title": "Home Nursing and Rehabilitation Care in G-11, Islamabad",
+  "description": "Nurses, attendants and physiotherapists for G-11 families caring for a parent after a stroke, a fall or a long illness that has left them weaker.",
+  "seconds": 55,
+  "made": "2026-12-30",
+  "transcript": "Home Nursing and Rehabilitation Care in G-11, Islamabad. Nurses, attendants and physiotherapists for G-11 families caring for a parent after a stroke, a fall or a long illness that has left them weaker. What home care is available in G-11 after a stroke? HireNurse.pk arranges nurses, attendants and physiotherapists in G-11 for stroke and paralysis recovery. The first weeks home after a stroke. Safe swallowing. Turning regularly to protect the skin. Giving medicines on time. Preventing falls. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request care in G-11 Islamabad. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/cities/islamabad/g-13/": {
+  "slug": "cities-islamabad-g-13",
+  "title": "Home Nursing and Patient Care in G-13 Islamabad",
+  "description": "Nurses, attendants and therapists for G-13 households where both adults work and a parent, a new mother or a recovering patient needs looking after during the day.",
+  "seconds": 62,
+  "made": "2026-12-30",
+  "transcript": "Home Nursing and Patient Care in G-13 Islamabad. Nurses, attendants and therapists for G-13 households where both adults work and a parent, a new mother or a recovering patient needs looking after during the day. Can I get a nurse at home in G-13 Islamabad while we are at work? Yes. HireNurse.pk arranges day shift nurses and attendants in G-13 who arrive before you leave for work and hand over when you return, plus night and 24-hour cover when needed. The households we usually help in G-13. A parent who moved in. Recovery after a procedure. A new mother. Long-term illness. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request a nurse in G-13 Islamabad. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/cities/islamabad/gulberg-greens/": {
+  "slug": "cities-islamabad-gulberg-greens",
+  "title": "Home Nursing and Patient Care in Gulberg Greens, Islamabad",
+  "description": "Live-in nurses, attendants and therapists for farmhouses and large family homes off the Expressway, with a clear plan for the distance to hospital.",
+  "seconds": 57,
+  "made": "2026-12-30",
+  "transcript": "Home Nursing and Patient Care in Gulberg Greens, Islamabad. Live-in nurses, attendants and therapists for farmhouses and large family homes off the Expressway, with a clear plan for the distance to hospital. Can I get a live-in nurse in Gulberg Greens Islamabad? Yes. HireNurse.pk arranges live-in and shift nurses, attendants and caregivers in Gulberg Greens and nearby Gulberg Residencia, PWD, Koral and DHA Islamabad. Start with an emergency plan. Directions. Who calls 1122. Which hospital. A ready folder. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request care in Gulberg Greens. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/cities/islamabad/i-8/": {
+  "slug": "cities-islamabad-i-8",
+  "title": "Home Nursing and Patient Care in I-8 Islamabad",
+  "description": "Nurses and carers for I-8 families whose care stretches across Faizabad, between home, hospital appointments and relatives on the Rawalpindi side.",
+  "seconds": 61,
+  "made": "2026-12-30",
+  "transcript": "Home Nursing and Patient Care in I-8 Islamabad. Nurses and carers for I-8 families whose care stretches across Faizabad, between home, hospital appointments and relatives on the Rawalpindi side. Who can help a patient in I-8 Islamabad who has frequent hospital appointments? HireNurse.pk arranges nurses and attendants in I-8 who care for the patient at home and can accompany them to appointments, keeping track of reports and instructions. Patients with a full calendar of appointments. Keeping a single folder with reports. Preparing the patient on appointment days: bath. Going along to the appointment if the family cannot. Watching for tiredness. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request care in I-8 Islamabad. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/cities/islamabad/pwd/": {
+  "slug": "cities-islamabad-pwd",
+  "title": "Home Nursing and Patient Care in PWD, Islamabad",
+  "description": "Step-by-step support for older parents in PWD Housing Society, from a weekly nurse visit to full-time care when it is needed.",
+  "seconds": 62,
+  "made": "2026-12-30",
+  "transcript": "Home Nursing and Patient Care in PWD, Islamabad. Step-by-step support for older parents in PWD Housing Society, from a weekly nurse visit to full-time care when it is needed. What home care is available for elderly parents in PWD Islamabad? HireNurse.pk arranges nurse visits, caregivers, attendants and full-time nurses in PWD Housing Society and nearby Police Foundation, Koral and Gulberg Greens. Starting small: a nurse visit each week. Checks blood pressure. Looks through the medicines. Asks about sleep, appetite, pain, falls and mood. Glances around for hazards such as a loose rug. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request care in PWD Islamabad. Visit hirenurse.pk. In an emergency, call 1122."
  },
  "/cities/karachi/": {
   "slug": "cities-karachi",
@@ -87,6 +255,30 @@
   "made": "2026-12-30",
   "transcript": "Home Healthcare Services in Rawalpindi. Nursing, caregiving, therapy, diagnostics, equipment and staffing for Rawalpindi's old city, cantonment areas and new housing societies. What home healthcare services are available in Rawalpindi? HireNurse.pk arranges home nurses, patient attendants and caregivers in Rawalpindi, along with cardiac, stroke, paralysis, dementia, cancer and palliative care, physiotherapy and other therapy, doctor home visits, lab tests at home, medicine delivery, medical escorts, medical equipment on rent or for sale, and staffing for hospitals, clinics and companies. Main services in Rawalpindi. Home nursing in Rawalpindi. Patient attendants in Rawalpindi. Physiotherapy at home in Rawalpindi. Home care charges in Rawalpindi. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request care in Rawalpindi. Visit hirenurse.pk. In an emergency, call 1122."
  },
+ "/cities/rawalpindi/bahria-town/": {
+  "slug": "cities-rawalpindi-bahria-town",
+  "title": "Home Nursing and Patient Care in Bahria Town, Rawalpindi",
+  "description": "Nurses, attendants, caregivers and physiotherapists for families living across the phases of Bahria Town, from short visits to live-in care.",
+  "seconds": 53,
+  "made": "2026-12-30",
+  "transcript": "Home Nursing and Patient Care in Bahria Town, Rawalpindi. Nurses, attendants, caregivers and physiotherapists for families living across the phases of Bahria Town, from short visits to live-in care. How do I arrange a nurse at home in Bahria Town Rawalpindi? Send HireNurse.pk the patient's condition, your phase of Bahria Town, the shift you need and a start date by call, WhatsApp or the form. Who asks us for care in Bahria Town. Parents on their own. Coming home after treatment. Long-term conditions. New families. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request care in Bahria Town. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/cities/rawalpindi/chaklala-scheme-3/": {
+  "slug": "cities-rawalpindi-chaklala-scheme-3",
+  "title": "Home Nursing and Care in Chaklala Scheme 3, Rawalpindi",
+  "description": "Care that fits around working families in a planned neighbourhood between the twin cities, from day attendants to night nurses and physiotherapy.",
+  "seconds": 65,
+  "made": "2026-12-30",
+  "transcript": "Home Nursing and Care in Chaklala Scheme 3, Rawalpindi. Care that fits around working families in a planned neighbourhood between the twin cities, from day attendants to night nurses and physiotherapy. What home care can I get in Chaklala Scheme 3 Rawalpindi? HireNurse.pk arranges home nurses, patient attendants, caregivers and physiotherapists in Chaklala Scheme 3, for day, night, 12-hour or 24-hour care, plus single nursing visits and equipment such as hospital beds. Choosing the right level of care. One injection, dressing or drip a day. Bathing, turning and feeding for a bedridden patient. Several clinical tasks spread through the day. Close watch at night, or a patient on oxygen. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request care in Chaklala Scheme 3. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/cities/rawalpindi/satellite-town/": {
+  "slug": "cities-rawalpindi-satellite-town",
+  "title": "Home Nursing in Satellite Town, Rawalpindi",
+  "description": "Nurses, attendants and therapists for the busy, close-built blocks of Satellite Town, from a single dressing visit to round-the-clock care.",
+  "seconds": 59,
+  "made": "2026-12-30",
+  "transcript": "Home Nursing in Satellite Town, Rawalpindi. Nurses, attendants and therapists for the busy, close-built blocks of Satellite Town, from a single dressing visit to round-the-clock care. Can I get a nurse at home in Satellite Town Rawalpindi at short notice? Often, yes. Satellite Town is central and well connected along Murree Road, so short nursing visits for injections, drips and dressings can usually be arranged quickly, and shift nurses or attendants often within one to two days. Coming home from a hospital close by. Dress the wound and watch for redness. Check blood pressure. Help the patient up for the first short walks. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request care in Satellite Town. Visit hirenurse.pk. In an emergency, call 1122."
+ },
  "/contact/": {
   "slug": "contact",
   "title": "Contact Us",
@@ -118,6 +310,94 @@
   "seconds": 53,
   "made": "2026-12-30",
   "transcript": "Healthcare Jobs in Pakistan. Nursing, caregiver, attendant, therapy, technician and facility work in seven cities, with free registration and your consent before your profile goes anywhere. How do I find healthcare jobs in Pakistan through HireNurse.pk? Choose your job category, register free with your CV, qualification, registration number if you have one, city and shifts, and keep your phone on. Job categories at a glance. Nursing jobs. Caregiver jobs. Hospital jobs. Part-time nursing jobs. How to register. Register free on hirenurse.pk. We check your details. Get matched to suitable roles. Register for healthcare jobs. Register at hirenurse.pk. Registration is free. No fees, ever."
+ },
+ "/healthcare-jobs/caregiver-jobs/": {
+  "slug": "healthcare-jobs-caregiver-jobs",
+  "title": "Caregiver Jobs in Pakistan",
+  "description": "Personal care work at home and in hospital wards for trained caregivers and patient attendants, with or without a formal certificate.",
+  "seconds": 52,
+  "made": "2026-12-30",
+  "transcript": "Caregiver Jobs in Pakistan. Personal care work at home and in hospital wards for trained caregivers and patient attendants, with or without a formal certificate. How do I get caregiver jobs in Pakistan through HireNurse.pk? Register free as a caregiver or patient attendant, describe the patients you have looked after, and give your city, shifts and two references. Who caregiver work suits. Have worked as a ward attendant. Completed a caregiver or first aid course. Trained as a nurse but are not yet registered. How to register. Register free on hirenurse.pk. We check your details. Get matched to suitable roles. Register for caregiver jobs. Register at hirenurse.pk. Registration is free. No fees, ever."
+ },
+ "/healthcare-jobs/doctor-jobs/": {
+  "slug": "healthcare-jobs-doctor-jobs",
+  "title": "Doctor Jobs in Pakistan",
+  "description": "Free registration for PMDC-registered doctors who want home visit work, medical officer duties or clinic sessions that fit around their training and family life.",
+  "seconds": 57,
+  "made": "2026-12-30",
+  "transcript": "Doctor Jobs in Pakistan. Free registration for PMDC-registered doctors who want home visit work, medical officer duties or clinic sessions that fit around their training and family life. How do I get doctor home visit jobs in Pakistan? Register free on HireNurse.pk with your CV, MBBS degree, full PMDC registration, house job certificate and the areas you can cover. What home visit doctor work looks like. A routine check of blood pressure. A check in the first days after discharge. A doctor's opinion for families abroad who want a clear. How to register. Register free on hirenurse.pk. We check your details. Get matched to suitable roles. Register for doctor jobs. Register at hirenurse.pk. Registration is free. No fees, ever."
+ },
+ "/healthcare-jobs/healthcare-administration-jobs/": {
+  "slug": "healthcare-jobs-healthcare-administration-jobs",
+  "title": "Healthcare Administration Jobs in Pakistan",
+  "description": "Free registration for receptionists, coordinators, billing staff and managers who want to keep clinics, hospitals and home care services running smoothly.",
+  "seconds": 58,
+  "made": "2026-12-30",
+  "transcript": "Healthcare Administration Jobs in Pakistan. Free registration for receptionists, coordinators, billing staff and managers who want to keep clinics, hospitals and home care services running smoothly. What healthcare administration jobs can I find through HireNurse.pk? We place receptionists, patient and care coordinators, billing and records staff, and office and operations staff with clinics, private hospitals, labs and home care services. The roles we place. Hospital receptionist jobs. Patient coordinator jobs. Care coordinator jobs. Medical billing jobs. How to register. Register free on hirenurse.pk. We check your details. Get matched to suitable roles. Register for healthcare administration jobs. Register at hirenurse.pk. Registration is free. No fees, ever."
+ },
+ "/healthcare-jobs/hospital-jobs/": {
+  "slug": "healthcare-jobs-hospital-jobs",
+  "title": "Hospital Nurse Jobs in Pakistan",
+  "description": "Ward, unit and support roles in private hospitals, day-care centres and clinics, for staff who want to work inside a facility rather than a home.",
+  "seconds": 57,
+  "made": "2026-12-30",
+  "transcript": "Hospital Nurse Jobs in Pakistan. Ward, unit and support roles in private hospitals, day-care centres and clinics, for staff who want to work inside a facility rather than a home. How can I apply for hospital nurse jobs in Pakistan through HireNurse.pk? Register free with your qualification, PNMC registration, the units you have worked in, your notice period and your city. What kind of facilities ask us for staff. Small and mid-sized private hospitals. Day-care surgery and dialysis centres. Specialist and family clinics. Diagnostic and sample collection centres. How to register. Register free on hirenurse.pk. We check your details. Get matched to suitable roles. Register for hospital jobs. Register at hirenurse.pk. Registration is free. No fees, ever."
+ },
+ "/healthcare-jobs/medical-technician-jobs/": {
+  "slug": "healthcare-jobs-medical-technician-jobs",
+  "title": "Medical Technician and Allied Health Jobs in Pakistan",
+  "description": "Free registration for technicians, phlebotomists, therapists and dietitians who want home visit work or facility shifts matched to their training and their part of the city.",
+  "seconds": 60,
+  "made": "2026-12-30",
+  "transcript": "Medical Technician and Allied Health Jobs in Pakistan. Free registration for technicians, phlebotomists, therapists and dietitians who want home visit work or facility shifts matched to their training and their part of the city. How do I find medical technician jobs in Pakistan through HireNurse.pk? Register free with your diploma or degree, transcripts, CNIC, experience letters and the areas you can reach. The roles this page covers. Laboratory technicians in hospital and private labs. Operation theatre and anaesthesia technicians. Radiology and imaging technicians. Dialysis technicians in dialysis units. How to register. Register free on hirenurse.pk. We check your details. Get matched to suitable roles. Register for medical technician jobs. Register at hirenurse.pk. Registration is free. No fees, ever."
+ },
+ "/healthcare-jobs/night-shift-jobs/": {
+  "slug": "healthcare-jobs-night-shift-jobs",
+  "title": "Night Shift Nurse Jobs in Pakistan",
+  "description": "Overnight duties at home and in facilities for nurses, caregivers and attendants who can stay alert while the household sleeps.",
+  "seconds": 53,
+  "made": "2026-12-30",
+  "transcript": "Night Shift Nurse Jobs in Pakistan. Overnight duties at home and in facilities for nurses, caregivers and attendants who can stay alert while the household sleeps. How do I get night shift nurse jobs in Pakistan through HireNurse.pk? Register free and mark night duty as a shift you can work, along with your qualification, PNMC registration if you are a nurse, the patients you are experienced with and your area. Which roles do night duty. Nurses. Caregivers and attendants. Midwives and baby nurses. How to register. Register free on hirenurse.pk. We check your details. Get matched to suitable roles. Register for night shift work. Register at hirenurse.pk. Registration is free. No fees, ever."
+ },
+ "/healthcare-jobs/nursing-jobs/": {
+  "slug": "healthcare-jobs-nursing-jobs",
+  "title": "Nursing Jobs in Pakistan",
+  "description": "One free registration puts your profile in front of families, clinics, schools and private facilities that need a qualified nurse, matched to your training and the hours you can work.",
+  "seconds": 53,
+  "made": "2026-12-30",
+  "transcript": "Nursing Jobs in Pakistan. One free registration puts your profile in front of families, clinics, schools and private facilities that need a qualified nurse, matched to your training and the hours you can work. How can I find nursing jobs in Pakistan through HireNurse.pk? Register free with your qualification, PNMC registration, experience, preferred shifts and the city you work in. Where nursing jobs actually come from. Homes. Clinics and day-care centres. Schools, offices and factories. Private hospitals. How to register. Register free on hirenurse.pk. We check your details. Get matched to suitable roles. Register for nursing jobs. Register at hirenurse.pk. Registration is free. No fees, ever."
+ },
+ "/healthcare-jobs/overseas-healthcare-jobs/": {
+  "slug": "healthcare-jobs-overseas-healthcare-jobs",
+  "title": "Overseas Healthcare Jobs for Pakistani Professionals",
+  "description": "An honest guide to working abroad: what HireNurse.pk does and does not do, how to prepare, and how to check every offer through official channels.",
+  "seconds": 57,
+  "made": "2026-12-30",
+  "transcript": "Overseas Healthcare Jobs for Pakistani Professionals. An honest guide to working abroad: what HireNurse.pk does and does not do, how to prepare, and how to check every offer through official channels. Can HireNurse.pk get me a nursing job abroad? We cannot promise one. HireNurse.pk does not issue visas, process work permits or guarantee overseas jobs. What we do, and what we do not do. Places candidates in jobs inside Pakistan. We do not issue visas. We do not guarantee any job abroad, or any interview. We do not arrange licensing exams. How to register. Register free on hirenurse.pk. We check your details. Get matched to suitable roles. Register your healthcare profile. Register at hirenurse.pk. Registration is free. No fees, ever."
+ },
+ "/healthcare-jobs/part-time-nursing-jobs/": {
+  "slug": "healthcare-jobs-part-time-nursing-jobs",
+  "title": "Part Time Nurse Jobs in Pakistan",
+  "description": "Home visits, short shifts and relief cover for nurses who want work that fits around study, family or a main job.",
+  "seconds": 55,
+  "made": "2026-12-30",
+  "transcript": "Part Time Nurse Jobs in Pakistan. Home visits, short shifts and relief cover for nurses who want work that fits around study, family or a main job. How can I find part time nurse jobs in Pakistan? Register free with HireNurse.pk, giving your PNMC registration, the skills you are confident in, the exact days and hours you are free, and the areas you can reach. Skills that matter most for visits. Check the medicine. Keep strict hygiene. Explain what they are doing in simple words. Write a short note for the family. How to register. Register free on hirenurse.pk. We check your details. Get matched to suitable roles. Register for part-time nursing work. Register at hirenurse.pk. Registration is free. No fees, ever."
+ },
+ "/healthcare-jobs/pharmacist-jobs/": {
+  "slug": "healthcare-jobs-pharmacist-jobs",
+  "title": "Pharmacist Jobs in Pakistan",
+  "description": "Free registration for Pharm-D graduates and registered pharmacists looking for hospital, retail or clinic pharmacy work they can actually be present for.",
+  "seconds": 54,
+  "made": "2026-12-30",
+  "transcript": "Pharmacist Jobs in Pakistan. Free registration for Pharm-D graduates and registered pharmacists looking for hospital, retail or clinic pharmacy work they can actually be present for. How do I find pharmacist jobs in Pakistan through HireNurse.pk? Register free with your Pharm-D degree, transcripts, Pharmacy Council registration, CNIC and the shifts and areas that suit you. The pharmacist roles we place. Hospital pharmacist jobs. Retail pharmacist jobs. Clinic and day-care roles. Medicine supply support. How to register. Register free on hirenurse.pk. We check your details. Get matched to suitable roles. Register for pharmacist jobs. Register at hirenurse.pk. Registration is free. No fees, ever."
+ },
+ "/healthcare-jobs/physiotherapist-jobs/": {
+  "slug": "healthcare-jobs-physiotherapist-jobs",
+  "title": "Physiotherapist Jobs in Pakistan",
+  "description": "Register free for home physiotherapy sessions and rehab work, matched to your clinical strengths, your free hours and the parts of the city you can reach.",
+  "seconds": 54,
+  "made": "2026-12-30",
+  "transcript": "Physiotherapist Jobs in Pakistan. Register free for home physiotherapy sessions and rehab work, matched to your clinical strengths, your free hours and the parts of the city you can reach. How can I find home physiotherapist jobs in Pakistan? Register free on HireNurse.pk with your DPT degree, transcripts, internship certificate, CNIC and the areas you can travel to. Where the demand for home physio comes from. Stroke and other neurological conditions. Orthopaedic recovery. Elderly mobility. Bedridden patients. How to register. Register free on hirenurse.pk. We check your details. Get matched to suitable roles. Register for physiotherapist jobs. Register at hirenurse.pk. Registration is free. No fees, ever."
  },
  "/healthcare-staffing/": {
   "slug": "healthcare-staffing",
@@ -151,6 +431,22 @@
   "made": "2026-12-30",
   "transcript": "Dental Assistant Staffing for Clinics in Pakistan. Screened chairside assistants and dental nurses for private dental practices, multi-chair clinics and hospital dental units, on temporary, contract or permanent terms. What does a dental assistant staffing service do? It finds and screens assistants who work beside the dentist: passing instruments, keeping the field clear with suction, mixing materials, cleaning and sterilising instruments, and turning the chair around between patients. Infection control and sterilisation come first. Safe handling of sharps and used burs, and where they go. Manual scrubbing or ultrasonic cleaning. Loading the autoclave correctly. Separating clinical waste, sharps and general waste. How to request staff. Tell us the staff you need. We suggest people who match the role. Get a written quote first. Request dental assistants. Visit hirenurse.pk. For hospitals, clinics, schools and companies."
  },
+ "/healthcare-staffing/event-medical-staff/": {
+  "slug": "healthcare-staffing-event-medical-staff",
+  "title": "Event Medical Staff and First Aid Cover",
+  "description": "Nurses and trained first aiders who run a medical post at concerts, sports days, conferences, exhibitions and large weddings, and hand serious cases to 1122.",
+  "seconds": 55,
+  "made": "2026-12-30",
+  "transcript": "Event Medical Staff and First Aid Cover. Nurses and trained first aiders who run a medical post at concerts, sports days, conferences, exhibitions and large weddings, and hand serious cases to 1122. What do event medical staff do? They set up a first-aid post at the venue, walk the crowd to spot people in trouble, treat minor injuries, fainting and heat exhaustion, and keep records of everyone they see. What medical cover for events actually involves. Dehydration and heat exhaustion at outdoor daytime events. Asthma flare-ups. Occasionally. How to request staff. Tell us the staff you need. We suggest people who match the role. Get a written quote first. Request event medical staff. Visit hirenurse.pk. For hospitals, clinics, schools and companies."
+ },
+ "/healthcare-staffing/hotel-medical-staff/": {
+  "slug": "healthcare-staffing-hotel-medical-staff",
+  "title": "Hotel Medical Staff and Hotel Nurses",
+  "description": "Discreet, screened nurses who look after unwell or injured guests, run the hotel medical room and arrange a doctor or hospital transfer when needed.",
+  "seconds": 58,
+  "made": "2026-12-30",
+  "transcript": "Hotel Medical Staff and Hotel Nurses. Discreet, screened nurses who look after unwell or injured guests, run the hotel medical room and arrange a doctor or hospital transfer when needed. What does a hotel nurse do? A hotel nurse responds when a guest or staff member falls ill or is hurt on the property: giving first aid, checking vital signs, deciding whether a doctor is needed, and arranging a doctor visit or hospital transfer with the guest's consent. The role of a hotel nurse. Responding to calls from the front desk. First aid for falls. Checking temperature. Advising guests when a doctor should see them. How to request staff. Tell us the staff you need. We suggest people who match the role. Get a written quote first. Request hotel medical staff. Visit hirenurse.pk. For hospitals, clinics, schools and companies."
+ },
  "/healthcare-staffing/industrial-nurses/": {
   "slug": "healthcare-staffing-industrial-nurses",
   "title": "Industrial Nurses for Factories and Plants",
@@ -158,6 +454,46 @@
   "seconds": 59,
   "made": "2026-12-30",
   "transcript": "Industrial Nurses for Factories and Plants. Screened, PNMC-registered nurses who run the factory medical room, respond to workplace injuries, support occupational health checks and keep proper records. What does an industrial nurse do in a factory? An industrial nurse runs the medical room and responds first when a worker is injured or falls ill: stopping bleeding, cooling burns, flushing chemical splashes, immobilising suspected fractures and calling 1122 when needed. Industrial first aid: what the nurse handles. Cuts and lacerations. Crush and entanglement injuries. Burns. Chemical splashes. How to request staff. Tell us the staff you need. We suggest people who match the role. Get a written quote first. Request industrial nurses. Visit hirenurse.pk. For hospitals, clinics, schools and companies."
+ },
+ "/healthcare-staffing/lab-technicians/": {
+  "slug": "healthcare-staffing-lab-technicians",
+  "title": "Lab Technician Staffing for Laboratories",
+  "description": "Phlebotomists, lab technicians and medical lab technologists for diagnostic labs, collection points and hospital laboratories, checked for sample handling and biosafety habits.",
+  "seconds": 58,
+  "made": "2026-12-30",
+  "transcript": "Lab Technician Staffing for Laboratories. Phlebotomists, lab technicians and medical lab technologists for diagnostic labs, collection points and hospital laboratories, checked for sample handling and biosafety habits. What does lab technician staffing cover? It covers the people who collect, process and test samples: phlebotomists who draw blood, lab technicians who prepare samples and run analysers, and medical lab technologists who handle specialised sections and quality control. The roles we place. Phlebotomist. Lab technician. Medical lab technologist. Section lead or senior technologist. How to request staff. Tell us the staff you need. We suggest people who match the role. Get a written quote first. Request lab technicians. Visit hirenurse.pk. For hospitals, clinics, schools and companies."
+ },
+ "/healthcare-staffing/medical-receptionists/": {
+  "slug": "healthcare-staffing-medical-receptionists",
+  "title": "Medical Receptionists for Hospitals and Clinics",
+  "description": "Screened front desk staff who book appointments, register patients, handle basic billing and keep patient information private.",
+  "seconds": 60,
+  "made": "2026-12-30",
+  "transcript": "Medical Receptionists for Hospitals and Clinics. Screened front desk staff who book appointments, register patients, handle basic billing and keep patient information private. What does a medical receptionist do? A medical receptionist runs the front desk of a clinic or hospital: booking and confirming appointments, registering patients, answering calls and WhatsApp messages, collecting fees and issuing receipts, managing the queue and passing information between patients, doctors and nurses. What the front desk actually does. Opening the clinic. Answering phone calls and WhatsApp messages. Managing the queue. Collecting consultation fees. How to request staff. Tell us the staff you need. We suggest people who match the role. Get a written quote first. Request medical receptionists. Visit hirenurse.pk. For hospitals, clinics, schools and companies."
+ },
+ "/healthcare-staffing/nursing-supervisors/": {
+  "slug": "healthcare-staffing-nursing-supervisors",
+  "title": "Nursing Supervisor Recruitment in Pakistan",
+  "description": "Head nurses, charge nurses, night supervisors and nurse managers, checked for clinical depth and leadership before they reach your shortlist.",
+  "seconds": 56,
+  "made": "2026-12-30",
+  "transcript": "Nursing Supervisor Recruitment in Pakistan. Head nurses, charge nurses, night supervisors and nurse managers, checked for clinical depth and leadership before they reach your shortlist. What does a nursing supervisor do? A nursing supervisor leads a team of nurses and assistants: planning rosters, checking that care meets standards, running handovers and audits, training staff, handling incidents and complaints, and escalating problems to doctors and management. Where supervisors are needed. Hospital wards and units. Night duty. Dialysis centres and day-care units. Home care companies. How to request staff. Tell us the staff you need. We suggest people who match the role. Get a written quote first. Request a nursing supervisor. Visit hirenurse.pk. For hospitals, clinics, schools and companies."
+ },
+ "/healthcare-staffing/ot-technicians/": {
+  "slug": "healthcare-staffing-ot-technicians",
+  "title": "OT Technician and OT Nurse Recruitment in Pakistan",
+  "description": "Operation theatre technicians, anaesthesia technicians and scrub or circulating nurses for hospital theatres and day-surgery centres.",
+  "seconds": 57,
+  "made": "2026-12-30",
+  "transcript": "OT Technician and OT Nurse Recruitment in Pakistan. Operation theatre technicians, anaesthesia technicians and scrub or circulating nurses for hospital theatres and day-surgery centres. What does an OT technician do? An OT technician prepares the operating theatre, instruments and equipment, keeps the sterile field intact, assists the surgical and anaesthesia team during the case, and turns the theatre around afterwards. Who needs theatre staff. Hospital theatre complexes running general. Day-surgery centres for eye. Cardiac and specialty units. New theatres opening in existing hospitals. How to request staff. Tell us the staff you need. We suggest people who match the role. Get a written quote first. Request OT staff. Visit hirenurse.pk. For hospitals, clinics, schools and companies."
+ },
+ "/healthcare-staffing/permanent-recruitment/": {
+  "slug": "healthcare-staffing-permanent-recruitment",
+  "title": "Permanent Healthcare Recruitment in Pakistan",
+  "description": "We search, check and shortlist candidates for your permanent posts; you interview, choose and employ them directly, with the fee and replacement terms agreed in writing.",
+  "seconds": 57,
+  "made": "2026-12-30",
+  "transcript": "Permanent Healthcare Recruitment in Pakistan. We search, check and shortlist candidates for your permanent posts; you interview, choose and employ them directly, with the fee and replacement terms agreed in writing. How does permanent healthcare recruitment work? You share the job description, salary range and start date. We search for candidates, verify CNIC, qualifications, PNMC registration for nurses and references, and send a shortlist with notes. What permanent recruitment means. Permanent recruitment. Contract nurse staffing in Pakistan. Locum nurse staffing in Pakistan. Outsourced staffing. How to request staff. Tell us the staff you need. We suggest people who match the role. Get a written quote first. Start a permanent search. Visit hirenurse.pk. For hospitals, clinics, schools and companies."
  },
  "/healthcare-staffing/school-nurses/": {
   "slug": "healthcare-staffing-school-nurses",
@@ -191,6 +527,14 @@
   "made": "2026-12-30",
   "transcript": "Catheter Care at Home. A trained nurse inserts or changes the urinary catheter, sorts out blockages and shows the family how to look after the bag between visits. What is catheter care at home? Catheter care at home is a nurse visit to insert, change or check a urinary catheter, clear a blockage when it is safe to do so, care for a supra-pubic catheter site and teach the family how to handle the drainage bag. Who needs a catheter at home. An older man whose prostate has blocked the flow of urine. A patient with a stroke. A person in the last stage of a long illness. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Book a catheter care visit. Visit hirenurse.pk. In an emergency, call 1122."
  },
+ "/home-visits/faisalabad/": {
+  "slug": "home-visits-faisalabad",
+  "title": "Nurse Home Visits in Faisalabad",
+  "description": "A qualified nurse for one prescribed task at a time, booked before or after work shifts, across Faisalabad and on request in nearby towns.",
+  "seconds": 52,
+  "made": "2026-12-30",
+  "transcript": "Nurse Home Visits in Faisalabad. A qualified nurse for one prescribed task at a time, booked before or after work shifts, across Faisalabad and on request in nearby towns. Can a nurse visit at home in Faisalabad before or after work hours? Often, yes. Tell us your shift pattern when booking a home nursing visit in Faisalabad and we try to schedule the nurse for early morning or evening. Visits that fit around work shifts. Early morning and evening slots are the most requested. If the patient will be alone. For the first visit. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Book a home visit in Faisalabad. Visit hirenurse.pk. In an emergency, call 1122."
+ },
  "/home-visits/injection-at-home/": {
   "slug": "home-visits-injection-at-home",
   "title": "Nurse for Injection at Home",
@@ -198,6 +542,14 @@
   "seconds": 46,
   "made": "2026-12-30",
   "transcript": "Nurse for Injection at Home. A qualified nurse gives the injection your doctor has prescribed, checks the medicine first, watches for a reaction and takes the needle away. Can a nurse give an injection at home in Pakistan? Yes. A qualified nurse can visit your home to give an injection a doctor has prescribed, into the muscle or under the skin. What an injection visit covers. Intramuscular (IM). Subcutaneous (SC). Into a vein. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Book a nurse for an injection. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/home-visits/islamabad/": {
+  "slug": "home-visits-islamabad",
+  "title": "Home Visit Nurse in Islamabad",
+  "description": "Prescribed injections, drips, dressings and health checks at home, with a short report after each visit for children who live far away.",
+  "seconds": 59,
+  "made": "2026-12-30",
+  "transcript": "Home Visit Nurse in Islamabad. Prescribed injections, drips, dressings and health checks at home, with a short report after each visit for children who live far away. Can I arrange a home visit nurse in Islamabad for my parents from abroad? Yes. Send us the prescription, your parent's sector or society and a local contact. A nurse visits for the prescribed task, such as an injection, a drip, a dressing or a health check, and with your parent's permission sends you a short note after each visit. What you receive after each visit. What was done. Readings taken. How the wound or cannula site looked. Anything the nurse is worried about. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Book a home visit in Islamabad. Visit hirenurse.pk. In an emergency, call 1122."
  },
  "/home-visits/iv-therapy-at-home/": {
   "slug": "home-visits-iv-therapy-at-home",
@@ -207,6 +559,30 @@
   "made": "2026-12-30",
   "transcript": "IV Drip at Home. A nurse places the cannula, runs the drip your doctor has written, stays to watch the patient and leaves the line safe or removed. Can I get an IV drip at home in Pakistan? Yes, when a doctor has prescribed it and judged the patient stable enough to be treated at home. What IV therapy at home involves. Placing a new cannula. Setting the flow so it runs over the time the doctor wrote. Staying with the patient while it runs. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Book a nurse for an IV drip. Visit hirenurse.pk. In an emergency, call 1122."
  },
+ "/home-visits/karachi/": {
+  "slug": "home-visits-karachi",
+  "title": "Home Nursing Visits in Karachi",
+  "description": "Injections, drips, dressings and catheter changes by a qualified nurse who lives close enough to reach your block on time.",
+  "seconds": 52,
+  "made": "2026-12-30",
+  "transcript": "Home Nursing Visits in Karachi. Injections, drips, dressings and catheter changes by a qualified nurse who lives close enough to reach your block on time. What does a nurse home visit in Karachi include? A nurse comes to your flat or house for a specific prescribed task: an injection, a drip, a wound dressing, a catheter change, NG tube care or routine checks such as blood pressure and sugar. Visiting a flat: lifts, guards and parking. Lifts and load-shedding. Gate security. Parking. Power during a drip. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Book a home visit in Karachi. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/home-visits/lahore/": {
+  "slug": "home-visits-lahore",
+  "title": "Nurse Home Visits in Lahore",
+  "description": "A qualified nurse comes to your Lahore home for one prescribed task or a short daily course, then leaves the rest of the day to the family.",
+  "seconds": 44,
+  "made": "2026-12-30",
+  "transcript": "Nurse Home Visits in Lahore. A qualified nurse comes to your Lahore home for one prescribed task or a short daily course, then leaves the rest of the day to the family. How do I book a nurse home visit in Lahore? Send us the task, the doctor's written prescription, your area of Lahore and a time that suits you. One visit, one clear task. Injections. IV drips and cannulas. Wound care. Urinary catheters. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Book a home visit in Lahore. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/home-visits/multan/": {
+  "slug": "home-visits-multan",
+  "title": "Home Visit Nurse in Multan",
+  "description": "Daily dressings, prescribed injections and drips, sugar checks and catheter care by a qualified nurse, planned around Multan's heat and fog.",
+  "seconds": 50,
+  "made": "2026-12-30",
+  "transcript": "Home Visit Nurse in Multan. Daily dressings, prescribed injections and drips, sugar checks and catheter care by a qualified nurse, planned around Multan's heat and fog. What can a home visit nurse in Multan do? A nurse visits your home for a prescribed task: dressing a diabetic foot or surgical wound, giving an injection, running a drip, changing a catheter, checking sugar and blood pressure, or collecting a sample. Summer heat and what it means for care at home. Dehydration. Bedsores. Medicine storage. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Book a home visit in Multan. Visit hirenurse.pk. In an emergency, call 1122."
+ },
  "/home-visits/nursing-visit/": {
   "slug": "home-visits-nursing-visit",
   "title": "Home Nursing Visit",
@@ -215,6 +591,14 @@
   "made": "2026-12-30",
   "transcript": "Home Nursing Visit. A nurse visits for an hour to check vital signs and sugar, set up medicines, care for an NG tube and tell the family what needs a doctor. What happens during a home nursing visit? A nurse comes to the house, checks blood pressure, pulse, temperature, oxygen and blood sugar, looks at the skin, swelling and hydration, sets up medicines from the current prescription and looks after any NG tube. A visit that looks at the whole patient. A regular health check for an elderly parent. Reviewing medicines after a hospital stay. NG tube care and feed teaching. A check after a minor fall without obvious injury. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Book a home nursing visit. Visit hirenurse.pk. In an emergency, call 1122."
  },
+ "/home-visits/peshawar/": {
+  "slug": "home-visits-peshawar",
+  "title": "Home Nursing Visits in Peshawar",
+  "description": "Prescribed nursing care at the house where you are staying in Peshawar, with female nurses for women patients and practical teaching before you travel home.",
+  "seconds": 51,
+  "made": "2026-12-30",
+  "transcript": "Home Nursing Visits in Peshawar. Prescribed nursing care at the house where you are staying in Peshawar, with female nurses for women patients and practical teaching before you travel home. Can I get a female nurse for a home visit in Peshawar? Yes. When you book a home nursing visit in Peshawar, ask for a female nurse and we confirm one before the visit. What one visit can include. An injection into the muscle. An IV drip with a new cannula. A dressing for a surgical wound. Inserting or changing a urinary catheter. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Book a home visit in Peshawar. Visit hirenurse.pk. In an emergency, call 1122."
+ },
  "/home-visits/post-surgery-follow-up/": {
   "slug": "home-visits-post-surgery-follow-up",
   "title": "Post-Surgery Follow-up at Home",
@@ -222,6 +606,14 @@
   "seconds": 48,
   "made": "2026-12-30",
   "transcript": "Post-Surgery Follow-up at Home. A nurse checks the wound, drains, pain and movement in the days after an operation, and sends a clear report back to the surgeon. What is a post-surgery follow-up visit? A post-surgery follow-up visit is a nurse visit at home in the days or weeks after an operation. Where a follow-up visit fits. A single check two or three days after discharge. Visits every second day until the stitches are out. A daily visit while a drain is in place. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Book a post-surgery follow-up visit. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/home-visits/rawalpindi/": {
+  "slug": "home-visits-rawalpindi",
+  "title": "Nurse Home Visits in Rawalpindi",
+  "description": "A qualified nurse arrives at the time the doctor set for the dose, does the prescribed task and records it, from Saddar to the new societies on Adiala Road.",
+  "seconds": 57,
+  "made": "2026-12-30",
+  "transcript": "Nurse Home Visits in Rawalpindi. A qualified nurse arrives at the time the doctor set for the dose, does the prescribed task and records it, from Saddar to the new societies on Adiala Road. How does a nurse home visit in Rawalpindi work? You share the prescription, the address and the times the doctor wants. A qualified nurse comes at the agreed time, checks the medicine, carries out the injection, drip, dressing or catheter change, records it and takes away used needles. After a heart procedure: injections and checks. Injection at home in Rawalpindi. Daily blood pressure and pulse. Checking the puncture site. Wound checks. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Book a home visit in Rawalpindi. Visit hirenurse.pk. In an emergency, call 1122."
  },
  "/home-visits/wound-dressing/": {
   "slug": "home-visits-wound-dressing",
@@ -375,6 +767,78 @@
   "made": "2026-12-30",
   "transcript": "Home Care Guides and Resources. Plain-language guides for families arranging care at home in Pakistan, and for nurses and employers in healthcare. What are the HireNurse.pk resources? They are free, practical guides on arranging and giving care at home in Pakistan: how to hire a nurse, care for elderly parents, work with attendants, book home visits and rent equipment, manage chronic illness, recover after surgery and look after a newborn. Where to start: find your situation. A parent is being discharged later this week. The doctor has prescribed daily injections or dressings. You live in the Gulf. A baby has just arrived and the household is exhausted. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Ask about care at home. Visit hirenurse.pk. In an emergency, call 1122."
  },
+ "/resources/chronic-illness/": {
+  "slug": "resources-chronic-illness",
+  "title": "Caring for Long-Term and Serious Illness at Home",
+  "description": "A practical guide for families bringing someone home after ICU, a stroke or a serious diagnosis, and planning the months that follow.",
+  "seconds": 61,
+  "made": "2026-12-30",
+  "transcript": "Caring for Long-Term and Serious Illness at Home. A practical guide for families bringing someone home after ICU, a stroke or a serious diagnosis, and planning the months that follow. How do families manage a long-term illness at home? Start with a clear discharge plan from the treating doctor, then match the level of help to the patient: a trained nurse for clinical needs such as tracheostomy, feeding tubes or injections, an attendant for personal care and turning, and therapists for recovery. What to discuss with a doctor before discharge. Every medicine. What equipment is needed at home. Diet and fluid instructions. The warning signs that mean you should call the doctor. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Talk to us about care at home. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/resources/elderly-and-family-care/": {
+  "slug": "resources-elderly-and-family-care",
+  "title": "Caring for Elderly Parents at Home: A Guide for Families",
+  "description": "How to plan, share and organise care for an ageing mother or father in Pakistan, including when the children live in another city or overseas.",
+  "seconds": 50,
+  "made": "2026-12-30",
+  "transcript": "Caring for Elderly Parents at Home: A Guide for Families. How to plan, share and organise care for an ageing mother or father in Pakistan, including when the children live in another city or overseas. How to arrange home care for elderly parents? Start by listing what your parent can and cannot do safely each day, then talk with them about the help they will accept. When a parent says they do not need help. Present the carer as help for the household. Start small. Keep the parent in charge of their routine: when they wake. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request elderly care. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/resources/hiring-a-nurse/": {
+  "slug": "resources-hiring-a-nurse",
+  "title": "How to Hire a Nurse at Home in Pakistan",
+  "description": "A step-by-step guide for families: deciding what level of care you need, checking a nurse properly, choosing shifts and avoiding the usual mistakes.",
+  "seconds": 56,
+  "made": "2026-12-30",
+  "transcript": "How to Hire a Nurse at Home in Pakistan. A step-by-step guide for families: deciding what level of care you need, checking a nurse properly, choosing shifts and avoiding the usual mistakes. How to hire a nurse at home in Pakistan? First decide whether the patient needs clinical tasks (injections, drips, wounds, catheters) or mainly personal care. Do I need a nurse or a patient attendant. Injections, insulin or an IV drip ordered by the doctor. A surgical wound. A urinary catheter, NG tube, PEG tube or tracheostomy. A recent discharge after major surgery. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request a home nurse. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/resources/home-visits-and-equipment/": {
+  "slug": "resources-home-visits-and-equipment",
+  "title": "Home Visits and Medical Equipment: A Family Guide",
+  "description": "How to book doctors, nurses and lab tests at home, how to choose and rent beds, wheelchairs, oxygen and lifts, and when home care is not the right place.",
+  "seconds": 55,
+  "made": "2026-12-30",
+  "transcript": "Home Visits and Medical Equipment: A Family Guide. How to book doctors, nurses and lab tests at home, how to choose and rent beds, wheelchairs, oxygen and lifts, and when home care is not the right place. How to book a doctor home visit? Share the patient's age, main problem, current medicines, recent reports and full address with the provider, and say whether you need a general physician or a specialist. When should I seek emergency care instead of home care. Severe breathlessness. Sudden weakness of the face. A seizure, fainting, or cannot be woken properly. Heavy bleeding that does not stop with pressure. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Book a home visit. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/resources/hospital-recruitment/": {
+  "slug": "resources-hospital-recruitment",
+  "title": "Recruiting Nurses for Hospitals, Clinics and Schools: A Practical Guide",
+  "description": "For HR managers, nursing directors and administrators who need qualified, verified nursing staff and want to avoid costly hiring mistakes.",
+  "seconds": 52,
+  "made": "2026-12-30",
+  "transcript": "Recruiting Nurses for Hospitals, Clinics and Schools: A Practical Guide. For HR managers, nursing directors and administrators who need qualified, verified nursing staff and want to avoid costly hiring mistakes. How do you recruit qualified nurses for a hospital in Pakistan? Define the roles, shifts and skill mix first, then advertise or use a staffing partner. Start with a staffing plan, not a job advertisement. Which units and shifts need cover. The skill mix. Supervisors. Leave and turnover. How to request staff. Tell us the staff you need. We suggest people who match the role. Get a written quote first. Request nursing staff for your organisation. Visit hirenurse.pk. For hospitals, clinics, schools and companies."
+ },
+ "/resources/newborn-care/": {
+  "slug": "resources-newborn-care",
+  "title": "Newborn and Postnatal Care at Home: A Guide for New Parents",
+  "description": "How to plan help for the first weeks with a new baby, choose the right nurse, and keep both mother and baby safe at home.",
+  "seconds": 60,
+  "made": "2026-12-30",
+  "transcript": "Newborn and Postnatal Care at Home: A Guide for New Parents. How to plan help for the first weeks with a new baby, choose the right nurse, and keep both mother and baby safe at home. How do I plan care for a newborn and mother at home? Decide before the due date who will help in the first six weeks and when. A baby nurse looks after the baby's feeding, bathing, cord care and sleep; a postnatal nurse also looks after the mother's recovery, stitches or C-section wound. What does a newborn baby nurse do. Helps with breastfeeding positions and latch. Keeps a simple chart of feeds. Gives sponge baths until the cord falls off. Keeps the cord stump clean and dry. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request a baby nurse or postnatal nurse. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/resources/nursing-career/": {
+  "slug": "resources-nursing-career",
+  "title": "Building a Nursing Career in Pakistan: From Study to Your First Jobs",
+  "description": "Straight answers for students, new graduates, caregivers and working nurses about qualifications, registration, finding work and pay.",
+  "seconds": 56,
+  "made": "2026-12-30",
+  "transcript": "Building a Nursing Career in Pakistan: From Study to Your First Jobs. Straight answers for students, new graduates, caregivers and working nurses about qualifications, registration, finding work and pay. How do you start a nursing career in Pakistan? Complete a nursing programme recognised by the Pakistan Nursing and Midwifery Council, usually the four-year BS Nursing after FSc pre-medical, then register with PNMC. What is the difference between BSN and diploma nursing. Length and level. Depth. Progression. Current status. How to register. Register free on hirenurse.pk. We check your details. Get matched to suitable roles. Register for nursing and care jobs. Register at hirenurse.pk. Registration is free. No fees, ever."
+ },
+ "/resources/patient-care-and-caregivers/": {
+  "slug": "resources-patient-care-and-caregivers",
+  "title": "Patient Attendants and Caregivers: A Practical Guide",
+  "description": "What attendants and caregivers do, when a patient needs a nurse instead, and how to organise day-to-day care at home or in a hospital room.",
+  "seconds": 57,
+  "made": "2026-12-30",
+  "transcript": "Patient Attendants and Caregivers: A Practical Guide. What attendants and caregivers do, when a patient needs a nurse instead, and how to organise day-to-day care at home or in a hospital room. What does a patient attendant do? A patient attendant helps a sick, elderly or recovering person with everyday needs: bathing, toileting, changing, feeding, turning in bed, walking safely and company. What does a patient attendant do. Bed bath or help in the shower. Changing clothes, bedsheets and adult diapers. Help to the toilet or with a bedpan or commode. Turning a bedbound patient and propping them with pillows. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request a patient attendant. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/resources/post-surgery/": {
+  "slug": "resources-post-surgery",
+  "title": "Post Surgery Care at Home: What Families Need to Know",
+  "description": "How to prepare for discharge, look after the wound, manage the first weeks and recognise problems early.",
+  "seconds": 63,
+  "made": "2026-12-30",
+  "transcript": "Post Surgery Care at Home: What Families Need to Know. How to prepare for discharge, look after the wound, manage the first weeks and recognise problems early. What should families ask about post surgery care? Ask the surgical team how to care for the wound and when dressings change, which medicines to give and for how long, what the patient may and may not do, what to eat, when stitches come out, when the follow-up is, and which warning signs need an urgent call. What should families ask about post surgery care. How often should the dressing be changed. Can the wound get wet? When can the patient bathe. When will stitches, staples or drains come out, and where. What is each medicine for, how often, and for how long. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Arrange care after surgery. Visit hirenurse.pk. In an emergency, call 1122."
+ },
  "/services/": {
   "slug": "services",
   "title": "Home Healthcare Services in Pakistan",
@@ -430,6 +894,30 @@
   "seconds": 60,
   "made": "2026-12-30",
   "transcript": "Doctor at Home in Pakistan. A general physician visits the patient at home for check-ups, follow-ups and medicine reviews, so frail patients do not have to travel. Can I book a doctor to visit at home in Pakistan? Yes. HireNurse.pk arranges doctor home visits in major Pakistani cities. A general physician comes to the home, examines the patient, reviews medicines and reports, and advises on treatment, tests or referral. What happens during a doctor home visit in Pakistan. Take a history from the patient and family. Examine the patient. Review the current medicines and recent reports. Check wounds, pressure areas or swelling if relevant. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Book a doctor home visit. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/services/doctor-at-home/faisalabad/": {
+  "slug": "services-doctor-at-home-faisalabad",
+  "title": "Doctor Home Visits in Faisalabad",
+  "description": "A registered general physician visits the patient at home in Faisalabad, at a time planned around the family's shifts and working days.",
+  "seconds": 51,
+  "made": "2026-12-30",
+  "transcript": "Doctor Home Visits in Faisalabad. A registered general physician visits the patient at home in Faisalabad, at a time planned around the family's shifts and working days. How do I book a doctor to visit at home in Faisalabad? Message HireNurse.pk with the patient's age, the main problem, your area and the days when a family member will be home. Patients we visit most in Faisalabad. Elderly parents. Bedridden patients. Patients just discharged. People with diabetes, high blood pressure or heart disease. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Request a doctor visit in Faisalabad. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/services/doctor-at-home/islamabad/": {
+  "slug": "services-doctor-at-home-islamabad",
+  "title": "Doctor at Home in Islamabad",
+  "description": "A registered general physician visits your parent's home in Islamabad, checks their health properly and, with their consent, keeps children living abroad in the picture.",
+  "seconds": 55,
+  "made": "2026-12-30",
+  "transcript": "Doctor at Home in Islamabad. A registered general physician visits your parent's home in Islamabad, checks their health properly and, with their consent, keeps children living abroad in the picture. How can I arrange a doctor to see my parent at home in Islamabad? Send HireNurse.pk your parent's age, health conditions, sector or society, and a suitable day. When the children live abroad. A doctor who sees the parent in person, not over a phone. An honest summary of blood pressure. A check that medicines are being taken as prescribed. Early warning if something is changing. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Request a doctor visit in Islamabad. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/services/doctor-at-home/karachi/": {
+  "slug": "services-doctor-at-home-karachi",
+  "title": "Doctor Home Visits in Karachi",
+  "description": "A registered general physician comes to your flat or house anywhere from Clifton to Scheme 33, checks the patient properly and leaves the family with a clear plan.",
+  "seconds": 50,
+  "made": "2026-12-30",
+  "transcript": "Doctor Home Visits in Karachi. A registered general physician comes to your flat or house anywhere from Clifton to Scheme 33, checks the patient properly and leaves the family with a clear plan. Can a doctor visit a patient at home in Karachi? Yes. HireNurse.pk arranges a PMDC-registered general physician to visit homes and flats across Karachi. Flats, lifts and building security. Lifts and load-shedding. Gate and guard. Parking. Pinning the location. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Request a doctor visit in Karachi. Visit hirenurse.pk. In an emergency, call 1122."
  },
  "/services/elderly-care/": {
   "slug": "services-elderly-care",
@@ -559,6 +1047,62 @@
   "made": "2026-12-30",
   "transcript": "Patient Attendant Services in Pakistan. Trained male and female patient attendants for daily personal care at home, on 12-hour shifts or 24-hour live-in arrangements. What is a patient attendant? A patient attendant, also called a patient care attendant or patient care assistant, is a trained helper who looks after a patient's daily personal needs at home: bathing, feeding, toileting, changing, turning, walking and company. What an attendant does not do. Give injections, insulin, drips or any medicine by needle. Insert, remove or change catheters or feeding tubes. Dress surgical wounds or deep pressure sores. Adjust oxygen flow or ventilator settings. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request a patient attendant. Visit hirenurse.pk. In an emergency, call 1122."
  },
+ "/services/patient-care-attendants/faisalabad/": {
+  "slug": "services-patient-care-attendants-faisalabad",
+  "title": "Patient Attendant Services in Faisalabad",
+  "description": "Flexible attendant shifts for Faisalabad's working families: daytime cover while everyone is at work, night cover so the family can sleep, or full live-in care.",
+  "seconds": 55,
+  "made": "2026-12-30",
+  "transcript": "Patient Attendant Services in Faisalabad. Flexible attendant shifts for Faisalabad's working families: daytime cover while everyone is at work, night cover so the family can sleep, or full live-in care. How do I find a patient attendant in Faisalabad? Call or WhatsApp HireNurse.pk with the patient's needs, your area of Faisalabad and the hours nobody at home can cover. Covering the hours your family cannot. Day attendant (8 am to 8 pm). Night attendant (8 pm to 8 am). Live-in attendant. Part-week cover. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request an attendant in Faisalabad. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/services/patient-care-attendants/islamabad/": {
+  "slug": "services-patient-care-attendants-islamabad",
+  "title": "Patient Attendant Services in Islamabad",
+  "description": "Attendants for parents living on their own, patients back from hospital and families who need a night's sleep, across every sector of Islamabad and the new housing schemes.",
+  "seconds": 56,
+  "made": "2026-12-30",
+  "transcript": "Patient Attendant Services in Islamabad. Attendants for parents living on their own, patients back from hospital and families who need a night's sleep, across every sector of Islamabad and the new housing schemes. Can I hire a patient attendant in Islamabad for my parents? Yes. HireNurse.pk arranges trained male and female attendants across Islamabad for elderly parents, patients after discharge and hospital duty. When the family is abroad. One local contact. Regular updates. Video calls. A clear instructions sheet. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request an attendant in Islamabad. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/services/patient-care-attendants/karachi/": {
+  "slug": "services-patient-care-attendants-karachi",
+  "title": "Patient Attendant Services in Karachi",
+  "description": "Trained attendants who handle bathing, feeding, turning and supervision, in Karachi flats and houses or at a hospital bedside, matched to your area to cut travel time.",
+  "seconds": 59,
+  "made": "2026-12-30",
+  "transcript": "Patient Attendant Services in Karachi. Trained attendants who handle bathing, feeding, turning and supervision, in Karachi flats and houses or at a hospital bedside, matched to your area to cut travel time. Where can I find a patient attendant in Karachi? HireNurse.pk arranges trained male and female patient attendants across Karachi for home care and hospital duty. Hospital mein attendant chahiye Karachi? How hospital duty works. Helps the patient with toileting, changing and positioning. Assists with meals and drinking where the ward allows. Notices changes. Gives family members a chance to go home. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request an attendant in Karachi. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/services/patient-care-attendants/lahore/": {
+  "slug": "services-patient-care-attendants-lahore",
+  "title": "Patient Attendant Services in Lahore",
+  "description": "Trained male and female attendants for bathing, feeding, turning and company, at home or beside the bed in a Lahore hospital, by day, by night or live-in.",
+  "seconds": 53,
+  "made": "2026-12-30",
+  "transcript": "Patient Attendant Services in Lahore. Trained male and female attendants for bathing, feeding, turning and company, at home or beside the bed in a Lahore hospital, by day, by night or live-in. How do I hire a patient attendant in Lahore? Send HireNurse.pk the patient's condition, your area of Lahore, whether the attendant is needed at home or in hospital, and the hours. What a patient attendant in Lahore does. Help the patient wash. Change clothes. Help the patient out of bed. Prepare soft food if needed. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request an attendant in Lahore. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/services/patient-care-attendants/multan/": {
+  "slug": "services-patient-care-attendants-multan",
+  "title": "Patient Attendant Services in Multan",
+  "description": "Attendants who keep patients clean, fed, turned and cool through Multan's long summers, at home or at the hospital bedside, for local and visiting families.",
+  "seconds": 56,
+  "made": "2026-12-30",
+  "transcript": "Patient Attendant Services in Multan. Attendants who keep patients clean, fed, turned and cool through Multan's long summers, at home or at the hospital bedside, for local and visiting families. Where can I hire a patient attendant in Multan? HireNurse.pk arranges trained male and female attendants in Multan for home care and hospital duty. What an attendant does in a Multan home. Bathing or sponge baths, more often in summer. Turning bedridden patients regularly. Preparing and giving soft food and plenty of fluids. Short walks and simple exercises. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request an attendant in Multan. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/services/patient-care-attendants/peshawar/": {
+  "slug": "services-patient-care-attendants-peshawar",
+  "title": "Patient Attendant Services in Peshawar",
+  "description": "Trained attendants for local families and for patients from across Khyber Pakhtunkhwa staying in Peshawar for treatment, with care that respects purdah and household customs.",
+  "seconds": 64,
+  "made": "2026-12-30",
+  "transcript": "Patient Attendant Services in Peshawar. Trained attendants for local families and for patients from across Khyber Pakhtunkhwa staying in Peshawar for treatment, with care that respects purdah and household customs. Is a patient attendant available in Peshawar for hospital and home? Yes. HireNurse.pk arranges female and male patient attendants in Peshawar for home care and hospital bedside duty, including short-term care for patients who have travelled from other districts. Hospital attendants for families far from home. Helps the patient use the toilet or bedpan. Assists with eating and drinking as the ward allows. Turns and repositions the patient to prevent sores. Keeps the family updated by phone. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request an attendant in Peshawar. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/services/patient-care-attendants/rawalpindi/": {
+  "slug": "services-patient-care-attendants-rawalpindi",
+  "title": "Patient Attendant Services in Rawalpindi",
+  "description": "Personal care, lifting, feeding and night watch from trained attendants, for patients at home in Rawalpindi or at a hospital bedside, including heart and stroke recovery.",
+  "seconds": 55,
+  "made": "2026-12-30",
+  "transcript": "Patient Attendant Services in Rawalpindi. Personal care, lifting, feeding and night watch from trained attendants, for patients at home in Rawalpindi or at a hospital bedside, including heart and stroke recovery. How can I get a patient attendant in Rawalpindi? Contact HireNurse.pk with the patient's condition, your area of Rawalpindi and whether you need home or hospital duty. Why Rawalpindi families book attendants. After heart surgery or angioplasty. After a stroke. An elderly parent becoming frail. A long hospital admission. How to book. Tell us what you need. Get a suggestion and a written quote. Meet the carer before the first shift. Care begins. Request an attendant in Rawalpindi. Visit hirenurse.pk. In an emergency, call 1122."
+ },
  "/services/physiotherapist-at-home/": {
   "slug": "services-physiotherapist-at-home",
   "title": "Physiotherapy at Home in Pakistan",
@@ -566,6 +1110,62 @@
   "seconds": 54,
   "made": "2026-12-30",
   "transcript": "Physiotherapy at Home in Pakistan. Qualified physiotherapists visit at home for stroke rehabilitation, joint replacement recovery, back and neck pain, fractures and elderly mobility. What is physiotherapy at home? Physiotherapy at home means a qualified physiotherapist visits the patient's home to assess movement, pain and strength, then treats with exercises, manual therapy and practical training in the patient's own surroundings. The first session: assessment. Read the doctor's notes. Ask about pain. Test strength. Look at the home. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Book a home physiotherapist. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/services/physiotherapist-at-home/faisalabad/": {
+  "slug": "services-physiotherapist-at-home-faisalabad",
+  "title": "Physiotherapist at Home in Faisalabad",
+  "description": "Qualified physiotherapists for work injuries, fractures, stroke and ageing parents, with session times planned around factory, office and school hours.",
+  "seconds": 57,
+  "made": "2026-12-30",
+  "transcript": "Physiotherapist at Home in Faisalabad. Qualified physiotherapists for work injuries, fractures, stroke and ageing parents, with session times planned around factory, office and school hours. Can I book physiotherapy at home in Faisalabad in the evening? Yes. Because many Faisalabad families work day or night shifts, HireNurse.pk arranges evening and some weekend sessions so a family member can be present to learn the exercises. Fitting sessions around work shifts. Early evening visits. Late morning visits. Friday or Sunday sessions. A day attendant plus physiotherapy,. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Request a physiotherapist in Faisalabad. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/services/physiotherapist-at-home/islamabad/": {
+  "slug": "services-physiotherapist-at-home-islamabad",
+  "title": "Physiotherapy at Home in Islamabad",
+  "description": "Home physiotherapy for parents and patients across the sectors and new schemes of Islamabad, with clear progress updates for family members who live in another city or abroad.",
+  "seconds": 53,
+  "made": "2026-12-30",
+  "transcript": "Physiotherapy at Home in Islamabad. Home physiotherapy for parents and patients across the sectors and new schemes of Islamabad, with clear progress updates for family members who live in another city or abroad. Can someone abroad arrange a physiotherapist at home in Islamabad for a parent? Yes. Many of our Islamabad bookings come from sons and daughters overseas. Arranging care from another city or country. Before the first session,. After the assessment,. Every couple of weeks,. If something worries the physiotherapist,. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Request a physiotherapist in Islamabad. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/services/physiotherapist-at-home/karachi/": {
+  "slug": "services-physiotherapist-at-home-karachi",
+  "title": "Home Physiotherapy in Karachi",
+  "description": "A qualified physiotherapist from your side of the city, so sessions start on time and the patient does not have to sit in Karachi traffic to get treatment.",
+  "seconds": 55,
+  "made": "2026-12-30",
+  "transcript": "Home Physiotherapy in Karachi. A qualified physiotherapist from your side of the city, so sessions start on time and the patient does not have to sit in Karachi traffic to get treatment. Can I get a physiotherapist at home in Karachi near my area? Yes. HireNurse.pk matches each patient with a DPT physiotherapist who lives or works in the same part of Karachi, so the visit is on time and the charge stays reasonable. Areas of Karachi we cover. South and the coast. Central and east. North and central west. East and outer. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Request a physiotherapist in Karachi. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/services/physiotherapist-at-home/lahore/": {
+  "slug": "services-physiotherapist-at-home-lahore",
+  "title": "Physiotherapist at Home in Lahore",
+  "description": "Qualified DPT physiotherapists who come to your house in Lahore and build the recovery plan around your own bed, bathroom and staircase.",
+  "seconds": 51,
+  "made": "2026-12-30",
+  "transcript": "Physiotherapist at Home in Lahore. Qualified DPT physiotherapists who come to your house in Lahore and build the recovery plan around your own bed, bathroom and staircase. How do I book a physiotherapist at home in Lahore? Send HireNurse.pk the diagnosis or discharge papers, your area of Lahore and the times that suit the patient. Stroke recovery in a joint family. Position the weak arm on a pillow when sitting and lying. Let the patient try to stand. Keep a fixed exercise time twice a day. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Request a physiotherapist in Lahore. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/services/physiotherapist-at-home/multan/": {
+  "slug": "services-physiotherapist-at-home-multan",
+  "title": "Home Physiotherapy in Multan",
+  "description": "Qualified physiotherapists who visit homes in Multan at times that suit the heat, for local families and for patients from across South Punjab.",
+  "seconds": 55,
+  "made": "2026-12-30",
+  "transcript": "Home Physiotherapy in Multan. Qualified physiotherapists who visit homes in Multan at times that suit the heat, for local families and for patients from across South Punjab. What time of day are home physio sessions in Multan in summer? From May to September we usually book home physio sessions in Multan early in the morning or after sunset, when the heat is easier on both patient and physiotherapist. Exercising safely in the heat. Keep the room as cool as possible. Shorten or split the session if the patient tires quickly. Stop immediately if the patient becomes dizzy. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Request a physiotherapist in Multan. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/services/physiotherapist-at-home/peshawar/": {
+  "slug": "services-physiotherapist-at-home-peshawar",
+  "title": "Physiotherapy at Home in Peshawar",
+  "description": "Home physiotherapy for Peshawar families and for patients from across Khyber Pakhtunkhwa, with female physiotherapists for women and a family training plan before you travel home.",
+  "seconds": 54,
+  "made": "2026-12-30",
+  "transcript": "Physiotherapy at Home in Peshawar. Home physiotherapy for Peshawar families and for patients from across Khyber Pakhtunkhwa, with female physiotherapists for women and a family training plan before you travel home. Is a female physiotherapist at home in Peshawar available? Yes. HireNurse.pk arranges female physiotherapists for women patients in Peshawar, including those observing purdah, and male physiotherapists for men. How many sessions to plan for. Fractures. Stroke. Joint replacement. Bedridden care. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Request a physiotherapist in Peshawar. Visit hirenurse.pk. In an emergency, call 1122."
+ },
+ "/services/physiotherapist-at-home/rawalpindi/": {
+  "slug": "services-physiotherapist-at-home-rawalpindi",
+  "title": "Physiotherapist at Home in Rawalpindi",
+  "description": "Punctual, qualified physiotherapists for recovery after heart surgery, stroke, joint replacement and long-standing knee and back problems, from the old city to the new societies.",
+  "seconds": 67,
+  "made": "2026-12-30",
+  "transcript": "Physiotherapist at Home in Rawalpindi. Punctual, qualified physiotherapists for recovery after heart surgery, stroke, joint replacement and long-standing knee and back problems, from the old city to the new societies. What does a home physiotherapist in Rawalpindi do after heart surgery? After bypass or valve surgery, the physiotherapist follows the cardiac team's instructions and works on breathing exercises, safe ways to get out of bed without straining the healing breastbone, and short walks that increase gradually. Common reasons Rawalpindi families call us. Recovery after heart surgery or a heart attack. Knees worn by years of standing. Weakness and stiffness after a long hospital admission. Back and neck pain in people of all ages. How to book. Tell us what the patient needs. Get a written quote first. The visit happens at your home. Request a physiotherapist in Rawalpindi. Visit hirenurse.pk. In an emergency, call 1122."
  },
  "/services/post-surgery-care/": {
   "slug": "services-post-surgery-care",
